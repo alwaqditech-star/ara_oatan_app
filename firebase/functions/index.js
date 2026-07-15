@@ -1,11 +1,11 @@
-const functions = require("firebase-functions");
+const functions = require("firebase-functions/v1");
 const admin = require("firebase-admin");
 admin.initializeApp();
 
-const moyasarPayments = require("./moyasar_payments.js");
-exports.createMoyasarPayment = moyasarPayments.createMoyasarPayment;
-exports.getMoyasarPayment = moyasarPayments.getMoyasarPayment;
-exports.refundMoyasarPayment = moyasarPayments.refundMoyasarPayment;
+const ngeniusPayments = require("./ngenius_payments.js");
+exports.createNGeniusPayment = ngeniusPayments.createNGeniusPayment;
+exports.getNGeniusPayment = ngeniusPayments.getNGeniusPayment;
+exports.refundNGeniusPayment = ngeniusPayments.refundNGeniusPayment;
 
 const braintree = require("braintree");
 
