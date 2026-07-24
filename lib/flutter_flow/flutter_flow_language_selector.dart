@@ -110,7 +110,10 @@ class _LanguagePickerItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final flagInfo = languageToCountryInfo[language];
+    final locale = _localeFromCode(language);
+    final normalizedCode = touryLocaleStorageKey(locale).replaceAll('_', '-');
+    final flagInfo = languageToCountryInfo[normalizedCode] ??
+        languageToCountryInfo[locale.languageCode];
     Widget flagWidget = Container();
     if (flagInfo is String) {
       final flagEmoji = EmojiConverter.fromAlpha2CountryCode(flagInfo);
@@ -224,8 +227,8 @@ class _LanguagePickerDropdown extends StatelessWidget {
                     color: dropdownIconColor,
                   )
                 : null,
-            hint: const Text(
-              'Unset',
+            hint: Text(
+              'ui_text_1431f68f35'.tr(),
               style: TextStyle(
                 color: Colors.red,
                 fontFamily: 'Product Sans',
@@ -260,41 +263,60 @@ class Language {
 
   /// Returns the correct Locale for this language
   Locale get locale {
-    // Handle Chinese (Simplified) correctly
-    if (isoCode == 'zh-Hans' || isoCode == 'zh-Hans') {
-      return const Locale.fromSubtags(
-        languageCode: 'zh',
-        scriptCode: 'Hans',
-      );
-    }
-
-    // Default case (en, ar, fr, etc.)
-    return Locale(isoCode);
+    return _localeFromCode(isoCode);
   }
 }
 
 Set<Locale> _toLocaleSet(Set<String> languages) {
-  return languages.map((code) {
-    if (code == 'zh-Hans' || code == 'zh-Hans') {
-      return const Locale.fromSubtags(
-        languageCode: 'zh',
-        scriptCode: 'Hans',
-      );
-    }
-    return Locale(code);
-  }).toSet();
+  return languages.map(_localeFromCode).toSet();
 }
 
 Map<String, Language> _languageMap(Set<Locale> locales) => Map.fromEntries(
-      _defaultLanguagesList.where((e) {
-        final lang = Language.fromMap(e);
-        return locales.any((l) =>
-            l.languageCode == lang.locale.languageCode &&
-            l.scriptCode == lang.locale.scriptCode);
-      }).map(
-        (e) => MapEntry(e['isoCode']!, Language.fromMap(e)),
-      ),
+      locales.map((locale) {
+        final code = touryLocaleStorageKey(locale);
+        final fallbackEntry = _defaultLanguagesList.firstWhere(
+          (entry) => entry['isoCode'] == locale.languageCode,
+          orElse: () => const <String, String>{},
+        );
+        final fallbackName = fallbackEntry['name'];
+        final language = Language(
+          code,
+          _touryNativeLanguageNames[code] ?? fallbackName ?? code,
+        );
+        return MapEntry(code, language);
+      }),
     );
+
+Locale _localeFromCode(String code) {
+  final parts = code.replaceAll('_', '-').split('-');
+  if (parts.length == 1) return Locale(parts.first);
+  if (parts[1].length == 4) {
+    return Locale.fromSubtags(
+      languageCode: parts.first,
+      scriptCode: parts[1],
+    );
+  }
+  return Locale.fromSubtags(
+    languageCode: parts.first,
+    countryCode: parts[1],
+  );
+}
+
+// Display metadata only. Supported locales are still discovered from JSON
+// assets, and any future locale receives a readable automatic fallback.
+const Map<String, String> _touryNativeLanguageNames = {
+  'ar': 'العربية',
+  'az': 'Azərbaycan dili',
+  'en': 'English',
+  'fr': 'Français',
+  'id': 'Bahasa Indonesia',
+  'ka': 'ქართული',
+  'ky': 'Кыргызча',
+  'ru': 'Русский',
+  'tr': 'Türkçe',
+  'ur': 'اردو',
+  'zh_Hans': '简体中文',
+};
 
 final List<Map<String, String>> _defaultLanguagesList = [
   {"isoCode": "aa", "name": "Afaraf"},

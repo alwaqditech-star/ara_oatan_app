@@ -1,9 +1,11 @@
+import 'package:easy_localization/easy_localization.dart';
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/schema/structs/index.dart';
 import '/flutter_flow/flutter_flow_google_map.dart';
 import '/flutter_flow/flutter_flow_icon_button.dart';
 import '/flutter_flow/flutter_flow_place_picker.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
+import '/core/toury_maps_config.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/flutter_flow_widgets.dart';
 import '/index.dart';
@@ -103,12 +105,9 @@ class _ViewMapCopyWidgetState extends State<ViewMapCopyWidget> {
               Align(
                 alignment: const AlignmentDirectional(0.0, -1.0),
                 child: FlutterFlowPlacePicker(
-                  iOSGoogleMapsApiKey:
-                      'AIzaSyD0eS7iNUBMP4LYm53TiKzwx1j1Vm_mBdw',
-                  androidGoogleMapsApiKey:
-                      'AIzaSyD0eS7iNUBMP4LYm53TiKzwx1j1Vm_mBdw',
-                  webGoogleMapsApiKey:
-                      'AIzaSyD0eS7iNUBMP4LYm53TiKzwx1j1Vm_mBdw',
+                  iOSGoogleMapsApiKey: TouryMapsConfig.googleMapsApiKey,
+                  androidGoogleMapsApiKey: TouryMapsConfig.googleMapsApiKey,
+                  webGoogleMapsApiKey: TouryMapsConfig.googleMapsApiKey,
                   onSelect: (place) async {
                     safeSetState(() => _model.placePickerValue = place);
                   },
@@ -208,7 +207,9 @@ class _ViewMapCopyWidgetState extends State<ViewMapCopyWidget> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
-                                '${_model.placePickerValue.name} تمت الإضافة بنجاح ',
+                                'landmark_added_success'.tr(namedArgs: {
+                                  'name': _model.placePickerValue.name,
+                                }),
                                 style: TextStyle(
                                   color: FlutterFlowTheme.of(context)
                                       .secondaryBackground,
@@ -218,7 +219,7 @@ class _ViewMapCopyWidgetState extends State<ViewMapCopyWidget> {
                               backgroundColor:
                                   FlutterFlowTheme.of(context).primary,
                               action: SnackBarAction(
-                                label: 'عرض رحلتي',
+                                label: 'view_my_trip'.tr(),
                                 textColor: FlutterFlowTheme.of(context)
                                     .secondaryBackground,
                                 onPressed: () async {
@@ -234,12 +235,15 @@ class _ViewMapCopyWidgetState extends State<ViewMapCopyWidget> {
                               return WebViewAware(
                                 child: AlertDialog(
                                   content: Text(
-                                      'يمكنك إختيار مكان داخل مدينة ${FFAppState().naimvillatext} فقط ، او تغيير المدينة'),
+                                    'place_city_only'.tr(namedArgs: {
+                                      'city': FFAppState().naimvillatext,
+                                    }),
+                                  ),
                                   actions: [
                                     TextButton(
                                       onPressed: () =>
                                           Navigator.pop(alertDialogContext),
-                                      child: const Text('Ok'),
+                                      child: Text('ui_text_b0a98216a3'.tr()),
                                     ),
                                   ],
                                 ),

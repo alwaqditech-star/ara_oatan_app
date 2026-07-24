@@ -26,8 +26,18 @@ if (flutterVersionName == null) {
 
 def keystoreProperties = new Properties()
 def keystorePropertiesFile = rootProject.file('key.properties')
+if (!keystorePropertiesFile.exists()) {
+    keystorePropertiesFile = rootProject.file('keystore.properties')
+}
+def releaseKeystoreReady = false
+def releaseKeystoreFile = null
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+    def storePath = keystoreProperties['storeFile']
+    if (storePath != null) {
+        releaseKeystoreFile = rootProject.file(storePath)
+        releaseKeystoreReady = releaseKeystoreFile.exists()
+    }
 }
 
 android {
@@ -57,7 +67,7 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId "com.mycompany.araoatanapp"
-        minSdkVersion 23
+        minSdkVersion flutter.minSdkVersion
         targetSdkVersion 35
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
@@ -65,10 +75,10 @@ android {
 
    signingConfigs {
       release {
-        if (keystorePropertiesFile.exists()) {
+        if (releaseKeystoreReady) {
             keyAlias keystoreProperties['keyAlias']
             keyPassword keystoreProperties['keyPassword']
-            storeFile file(keystoreProperties['storeFile'])
+            storeFile releaseKeystoreFile
             storePassword keystoreProperties['storePassword']
         }
     }
@@ -76,13 +86,14 @@ android {
 
     buildTypes {
         debug {
-            // توقيع debug بمفتاح المشروع المسجّل في Firebase ليعمل Google Sign-In.
-            signingConfig keystorePropertiesFile.exists()
+            signingConfig releaseKeystoreReady
                 ? signingConfigs.release
                 : signingConfigs.debug
         }
         release {
-            signingConfig keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
+            signingConfig releaseKeystoreReady
+                ? signingConfigs.release
+                : signingConfigs.debug
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }

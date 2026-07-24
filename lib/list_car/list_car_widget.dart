@@ -15,6 +15,7 @@ import 'package:provider/provider.dart';
 import '/core/toury_navigation.dart';
 import '/core/toury_dialogs.dart';
 import '/core/toury_firestore_cache.dart';
+import '/core/toury_car_i18n.dart';
 import 'list_car_model.dart';
 export 'list_car_model.dart';
 
@@ -75,11 +76,11 @@ class _ListCarWidgetState extends State<ListCarWidget> {
       final serviceVat = lineVat(appVatPercent, hoursTotal);
       final countryVat = lineVat(countryVatPercent, hoursTotal);
 
-      FFAppState().tebycar = record.naim;
+      FFAppState().tebycar = touryTypeCarName(context, record);
       FFAppState().typecarRev = record.reference;
       FFAppState().srtypecar = record.sr;
       FFAppState().totalsaatandcar = lineTotal(sr, 8.0);
-      FFAppState().notcar = record.not;
+      FFAppState().notcar = touryTypeCarNote(context, record);
       FFAppState().saatcar = record.aglSaat;
       FFAppState().onsaahcar = record.sr;
       FFAppState().totalsaat = record.aglSaat;
@@ -254,14 +255,12 @@ class _ListCarWidgetState extends State<ListCarWidget> {
                 );
 
                 return TouryCarOptionCard(
-                  title: car.naim,
+                  title: touryTypeCarName(context, car),
                   imageUrl: car.img,
                   priceLabel: '$price / ${'ux_per_hour'.tr()}',
                   minHoursLabel:
                       '${'ux_min_hours'.tr()}: ${_minHoursLabel(car.aglSaat)}',
-                  actionLabel: FFLocalizations.of(context).getText(
-                    'mx4hp3oi' /* Select */,
-                  ),
+                  showArrowOnly: true,
                   onTap: () => _selectCar(car),
                 );
               },

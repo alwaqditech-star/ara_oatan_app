@@ -1,4 +1,5 @@
 import '/backend/backend.dart';
+import '/core/toury_geo_content_i18n.dart';
 import '/core/toury_firestore_cache.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
@@ -90,7 +91,8 @@ class _ListVillWidgetState extends State<ListVillWidget> {
                     onTap: () async {
                       FFAppState().ShrekNCite =
                           listViewVillagesRecord.reference;
-                      FFAppState().ShrekNCiteText = listViewVillagesRecord.naim;
+                      FFAppState().ShrekNCiteText =
+                          touryVillageName(context, listViewVillagesRecord);
                       safeSetState(() {});
                       Navigator.pop(context);
                     },
@@ -98,7 +100,7 @@ class _ListVillWidgetState extends State<ListVillWidget> {
                       color: Colors.transparent,
                       child: ListTile(
                         title: Text(
-                          listViewVillagesRecord.naim,
+                          touryVillageName(context, listViewVillagesRecord),
                           style: FlutterFlowTheme.of(context)
                               .titleLarge
                               .override(

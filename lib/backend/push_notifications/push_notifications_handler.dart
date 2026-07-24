@@ -75,6 +75,36 @@ class _PushNotificationsHandlerState extends State<PushNotificationsHandler> {
     super.initState();
     SchedulerBinding.instance.addPostFrameCallback((_) {
       handleOpenedPushNotification();
+      _listenForegroundMessages();
+    });
+  }
+
+  void _listenForegroundMessages() {
+    if (isWeb) return;
+    FirebaseMessaging.onMessage.listen((message) {
+      final title = message.notification?.title ??
+          message.data['notification_title'] as String? ??
+          'إشعار جديد';
+      final body = message.notification?.body ??
+          message.data['notification_text'] as String? ??
+          '';
+      final ctx = appNavigatorKey.currentContext;
+      if (ctx == null) return;
+      ScaffoldMessenger.of(ctx).hideCurrentSnackBar();
+      ScaffoldMessenger.of(ctx).showSnackBar(
+        SnackBar(
+          content: Text(
+            body.isNotEmpty ? '$title\n$body' : title,
+            style: const TextStyle(fontFamily: 'cairo'),
+          ),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 4),
+          action: SnackBarAction(
+            label: 'فتح',
+            onPressed: () => _handlePushNotification(message),
+          ),
+        ),
+      );
     });
   }
 
@@ -244,9 +274,14 @@ final parametersBuilderMap =
           'url': getParameter<String>(data, 'url'),
         },
       ),
+  'paymentConfirm': (data) async => ParameterData(
+        allParams: {
+          'fromWebView': getParameter<bool>(data, 'fromWebView'),
+        },
+      ),
   'payMoyserOK': (data) async => ParameterData(
         allParams: {
-          'mnwebView': getParameter<bool>(data, 'mnwebView'),
+          'fromWebView': getParameter<bool>(data, 'fromWebView'),
         },
       ),
   'paymetHostre': ParameterData.none(),

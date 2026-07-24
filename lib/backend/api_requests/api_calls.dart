@@ -2,7 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import '/core/toury_moyasar_service.dart';
+import '/backend/cloud_functions/cloud_functions.dart';
+import '/core/toury_ngenius_service.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import 'api_manager.dart';
 
@@ -18,7 +19,6 @@ class CreateInvoiceCall {
     String? osf = '',
     String? yarsCARD = '',
     String? monthCard = '',
-    String? ccv = '',
   }) async {
     const ffApiRequestBody = '''
 {
@@ -39,7 +39,7 @@ class CreateInvoiceCall {
       callType: ApiCallType.POST,
       headers: {
         'Content-Type': 'application/json',
-        'x-api-key': '460303a1-49bd-446b-b3ac-2f2f0e37ea23',
+        'x-api-key': '',
       },
       params: {},
       body: ffApiRequestBody,
@@ -88,9 +88,9 @@ class ApiWasalCall {
       callType: ApiCallType.POST,
       headers: {
         'Content-Type': 'application/json',
-        'client-id': 'fd504148-a9c4-407d-9397-1b6577307517',
-        'app-id': 'aa9bbe27',
-        'app-key': '08de13da121531a8c259f60f10748e03',
+        'client-id': '',
+        'app-id': '',
+        'app-key': '',
         'Access-Control-Allow-Origin': '*',
       },
       params: {},
@@ -111,20 +111,15 @@ class WatcCall {
     String? to = '',
     String? msg = '',
   }) async {
-    return ApiManager.instance.makeApiCall(
-      callName: 'watc',
-      apiUrl:
-          'https://api.ultramsg.com/instance120084/messages/chat?token=60yms85dzyy07i56&to=$to&body=$msg',
-      callType: ApiCallType.POST,
-      headers: {},
-      params: {},
-      bodyType: BodyType.JSON,
-      returnBody: true,
-      encodeBodyUtf8: false,
-      decodeUtf8: false,
-      cache: false,
-      isStreamingApi: false,
-      alwaysAllowBody: false,
+    final data = await makeCloudCall('sendWhatsAppMessage', {
+      'to': to?.trim() ?? '',
+      'message': msg?.trim() ?? '',
+    });
+    return ApiCallResponse(
+      data,
+      const {},
+      data.containsKey('error') ? 500 : 200,
+      exception: data['error']?.toString(),
     );
   }
 }
@@ -133,28 +128,34 @@ class PENmdenhCall {
   static Future<ApiCallResponse> call({
     String? io = '27.48390907229549,41.ئ728493419120994',
     String? countryCode,
+    String language = 'en',
   }) async {
-    return ApiManager.instance.makeApiCall(
-      callName: 'PENmdenh',
-      apiUrl: 'https://api.opencagedata.com/geocode/v1/json',
-      callType: ApiCallType.GET,
-      headers: {
-        'Accept-Language': 'ar',
-      },
-      params: {
-        'q': io,
-        'key': "7b09fd58649a4320b408791bcde56dec",
-        'language': 'ar',
-        'no_annotations': '0',
-        if (countryCode != null && countryCode.isNotEmpty)
-          'countrycode': countryCode,
-      },
-      returnBody: true,
-      encodeBodyUtf8: false,
-      decodeUtf8: false,
-      cache: false,
-      isStreamingApi: false,
-      alwaysAllowBody: false,
+    final coordinates = (io ?? '').split(',');
+    final latitude = coordinates.isNotEmpty
+        ? double.tryParse(coordinates.first.trim())
+        : null;
+    final longitude =
+        coordinates.length > 1 ? double.tryParse(coordinates[1].trim()) : null;
+    if (latitude == null || longitude == null) {
+      return ApiCallResponse(
+        const {'error': 'invalid_coordinates'},
+        const {},
+        400,
+        exception: 'invalid_coordinates',
+      );
+    }
+    final data = await makeCloudCall('reverseGeocode', {
+      'latitude': latitude,
+      'longitude': longitude,
+      'language': language,
+      if (countryCode != null && countryCode.isNotEmpty)
+        'countryCode': countryCode,
+    });
+    return ApiCallResponse(
+      data,
+      const {},
+      data.containsKey('error') ? 500 : 200,
+      exception: data['error']?.toString(),
     );
   }
 
@@ -223,6 +224,8 @@ class PENmdenhCall {
         r'''$.results[:].components.neighbourhood''',
       ));
   static String? dolh(dynamic response) => _component(response, 'country');
+  static String? countryCode(dynamic response) =>
+      _component(response, 'country_code')?.toLowerCase();
   static String? fullAdress(dynamic response) =>
       castToType<String>(getJsonField(
         response,
@@ -230,60 +233,63 @@ class PENmdenhCall {
       ));
 }
 
-class MyserCall {
+class NGeniusPaymentCall {
   static Future<ApiCallResponse> call({
-    String? description = 'Thamer',
+    String? description = 'Toury booking',
     int? amount,
-    String? name = '',
-    String? number = '',
-    String? cvc = '',
-    String? year = '',
-    String? month = '',
+    String paymentPurpose = 'generic',
+    String? carPath,
+    String? countryPath,
+    int? bookingHours,
+    int? additionalHours,
+    String? orderPath,
+    int? extraHours,
   }) async {
-    return touryCreateMoyasarPayment(
+    return TouryNGeniusService.createPayment(
       description: description ?? '',
-      amount: amount ?? 0,
-      name: name ?? '',
-      number: number ?? '',
-      cvc: cvc ?? '',
-      month: month ?? '',
-      year: year ?? '',
+      amountHalalas: amount ?? 0,
+      paymentPurpose: paymentPurpose,
+      carPath: carPath,
+      countryPath: countryPath,
+      bookingHours: bookingHours,
+      additionalHours: additionalHours,
+      orderPath: orderPath,
+      extraHours: extraHours,
     );
   }
 
-  static String? url(dynamic response) => castToType<String>(getJsonField(
+  static String? url(dynamic response) =>
+      TouryNGeniusService.transactionUrl(response) ??
+      castToType<String>(getJsonField(
         response,
         r'''$.source.transaction_url''',
       ));
-  static String? id(dynamic response) => castToType<String>(getJsonField(
-        response,
-        r'''$.id''',
-      ));
+
+  static String? id(dynamic response) =>
+      TouryNGeniusService.paymentId(response);
 }
 
-class MyserGetCall {
+class NGeniusPaymentGetCall {
   static Future<ApiCallResponse> call({
     String? id = '',
   }) async {
-    return touryGetMoyasarPayment(id: id?.trim() ?? '');
+    return TouryNGeniusService.getPayment(orderId: id?.trim() ?? '');
   }
 
-  static String? halh(dynamic response) =>
-      castToType<String>(getJsonField(response, r'''$.status''')) ??
-      castToType<String>(getJsonField(response, r'''$.payments[:].status'''));
+  static String? status(dynamic response) =>
+      TouryNGeniusService.status(response);
 
   static String? id(dynamic response) =>
-      castToType<String>(getJsonField(response, r'''$.id''')) ??
-      castToType<String>(getJsonField(response, r'''$.payments[:].id'''));
+      TouryNGeniusService.orderIdFromResponse(response);
 }
 
-class MyserRefundCall {
+class NGeniusPaymentRefundCall {
   static Future<ApiCallResponse> call({
     String? id = '',
     int? amountHalalas,
   }) async {
-    return touryRefundMoyasarPayment(
-      id: id?.trim() ?? '',
+    return TouryNGeniusService.refundPayment(
+      orderId: id?.trim() ?? '',
       amountHalalas: amountHalalas,
     );
   }

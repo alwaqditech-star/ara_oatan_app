@@ -2,6 +2,7 @@ import '/flutter_flow/flutter_flow_icon_button.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/flutter_flow_widgets.dart';
+import '/core/app_design_system.dart';
 import '/index.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -64,66 +65,81 @@ class _ListamakWidgetState extends State<ListamakWidget> {
                         children: [
                           Padding(
                             padding: const EdgeInsetsDirectional.fromSTEB(
-                                12.0, 8.0, 8.0, 8.0),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.max,
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Padding(
-                                    padding:
-                                        const EdgeInsetsDirectional.fromSTEB(
-                                            12.0, 0.0, 0.0, 0.0),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.max,
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Padding(
-                                          padding: const EdgeInsetsDirectional
-                                              .fromSTEB(0.0, 0.0, 0.0, 8.0),
-                                          child: Text(
-                                            mkssItem.naim,
-                                            style: FlutterFlowTheme.of(context)
-                                                .labelLarge
-                                                .override(
-                                                  fontFamily:
-                                                      FlutterFlowTheme.of(
-                                                              context)
-                                                          .labelLargeFamily,
-                                                  fontSize: 19.0,
-                                                  letterSpacing: 0.0,
-                                                  useGoogleFonts:
-                                                      !FlutterFlowTheme.of(
-                                                              context)
-                                                          .labelLargeIsCustom,
-                                                ),
-                                          ),
-                                        ),
-                                      ],
+                                12.0, 6.0, 12.0, 6.0),
+                            child: Container(
+                              decoration: TouryBrand.cardDecoration(
+                                context: context,
+                                elevated: true,
+                              ),
+                              padding: const EdgeInsetsDirectional.fromSTEB(
+                                  12.0, 10.0, 8.0, 10.0),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.max,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Container(
+                                    width: 34,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      color: TouryBrand.teal.withValues(
+                                        alpha: TouryBrand.isDark(context)
+                                            ? 0.20
+                                            : 0.12,
+                                      ),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Icon(
+                                      Icons.place_rounded,
+                                      color: FlutterFlowTheme.of(context)
+                                          .primary,
+                                      size: 19,
                                     ),
                                   ),
-                                ),
-                                FlutterFlowIconButton(
-                                  borderColor: Colors.transparent,
-                                  borderRadius: 30.0,
-                                  borderWidth: 1.0,
-                                  buttonSize: 40.0,
-                                  icon: Icon(
-                                    Icons.delete_outline_rounded,
-                                    color: FlutterFlowTheme.of(context).error,
-                                    size: 20.0,
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      mkssItem.naim,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: FlutterFlowTheme.of(context)
+                                          .labelLarge
+                                          .override(
+                                            fontFamily:
+                                                FlutterFlowTheme.of(context)
+                                                    .labelLargeFamily,
+                                            color: TouryBrand.textPrimaryFor(
+                                                context),
+                                            fontSize: 16.0,
+                                            letterSpacing: 0.0,
+                                            useGoogleFonts:
+                                                !FlutterFlowTheme.of(context)
+                                                    .labelLargeIsCustom,
+                                          ),
+                                    ),
                                   ),
-                                  onPressed: () async {
-                                    FFAppState().removeFromCartmkss(mkssItem);
-                                    FFAppState().addcart =
-                                        FFAppState().addcart + -1;
-                                    safeSetState(() {});
-                                  },
-                                ),
-                              ],
+                                  FlutterFlowIconButton(
+                                    borderColor:
+                                        FlutterFlowTheme.of(context).error,
+                                    borderRadius: 8.0,
+                                    borderWidth: 1.0,
+                                    buttonSize: 38.0,
+                                    icon: Icon(
+                                      Icons.delete_outline_rounded,
+                                      color:
+                                          FlutterFlowTheme.of(context).error,
+                                      size: 20.0,
+                                    ),
+                                    onPressed: () async {
+                                      FFAppState()
+                                          .removeFromCartmkss(mkssItem);
+                                      FFAppState().addcart =
+                                          FFAppState().addcart + -1;
+                                      safeSetState(() {});
+                                    },
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ],

@@ -51,10 +51,20 @@ class ExtraHoursRecord extends FirestoreRecord {
   HalhOrder? get halh => _halh;
   bool hasHalh() => _halh != null;
 
-  // "idPymentMoyser" field.
+  // "paymentGatewayOrderId" field — Network International payment reference.
+  String? _paymentGatewayOrderId;
+  String get paymentGatewayOrderId => _paymentGatewayOrderId ?? '';
+  bool hasPaymentGatewayOrderId() => _paymentGatewayOrderId != null;
+
+  // "idPymentMoyser" field — legacy fallback.
   String? _idPymentMoyser;
-  String get idPymentMoyser => _idPymentMoyser ?? '';
-  bool hasIdPymentMoyser() => _idPymentMoyser != null;
+  @Deprecated('Use paymentGatewayOrderId')
+  String get idPymentMoyser =>
+      paymentGatewayOrderId.isNotEmpty
+          ? paymentGatewayOrderId
+          : (_idPymentMoyser ?? '');
+  bool hasIdPymentMoyser() =>
+      hasPaymentGatewayOrderId() || _idPymentMoyser != null;
 
   // "idOrder" field.
   String? _idOrder;
@@ -71,6 +81,9 @@ class ExtraHoursRecord extends FirestoreRecord {
     _halh = snapshotData['halh'] is HalhOrder
         ? snapshotData['halh']
         : deserializeEnum<HalhOrder>(snapshotData['halh']);
+    _paymentGatewayOrderId = (snapshotData['paymentGatewayOrderId'] ??
+            snapshotData['idPymentMoyser'])
+        as String?;
     _idPymentMoyser = snapshotData['idPymentMoyser'] as String?;
     _idOrder = snapshotData['idOrder'] as String?;
   }
@@ -117,7 +130,7 @@ Map<String, dynamic> createExtraHoursRecordData({
   double? total,
   DateTime? dateAdd,
   HalhOrder? halh,
-  String? idPymentMoyser,
+  String? paymentGatewayOrderId,
   String? idOrder,
 }) {
   final firestoreData = mapToFirestore(
@@ -129,7 +142,7 @@ Map<String, dynamic> createExtraHoursRecordData({
       'Total': total,
       'dateAdd': dateAdd,
       'halh': halh,
-      'idPymentMoyser': idPymentMoyser,
+      'paymentGatewayOrderId': paymentGatewayOrderId,
       'idOrder': idOrder,
     }.withoutNulls,
   );
@@ -149,7 +162,7 @@ class ExtraHoursRecordDocumentEquality implements Equality<ExtraHoursRecord> {
         e1?.total == e2?.total &&
         e1?.dateAdd == e2?.dateAdd &&
         e1?.halh == e2?.halh &&
-        e1?.idPymentMoyser == e2?.idPymentMoyser &&
+        e1?.paymentGatewayOrderId == e2?.paymentGatewayOrderId &&
         e1?.idOrder == e2?.idOrder;
   }
 
@@ -162,7 +175,7 @@ class ExtraHoursRecordDocumentEquality implements Equality<ExtraHoursRecord> {
         e?.total,
         e?.dateAdd,
         e?.halh,
-        e?.idPymentMoyser,
+        e?.paymentGatewayOrderId,
         e?.idOrder
       ]);
 

@@ -385,7 +385,7 @@ class TouryNetworkImage extends StatefulWidget {
     BoxFit fit = BoxFit.cover,
     BorderRadius? borderRadius,
     String? fallbackAsset,
-    bool useBrandedFallback = false,
+    bool useBrandedFallback = true,
   }) {
     final id = documentId?.trim();
     final resolvedKey = key ??
@@ -404,7 +404,7 @@ class TouryNetworkImage extends StatefulWidget {
       height: height,
       fit: fit,
       borderRadius: borderRadius,
-      fallbackAsset: fallbackAsset,
+      fallbackAsset: fallbackAsset ?? kTouryImageFallback,
       useBrandedFallback: useBrandedFallback,
     );
   }
@@ -442,11 +442,9 @@ class _TouryNetworkImageState extends State<TouryNetworkImage> {
       touryHasReliableImageSources(widget.url, widget.alternateUrls);
 
   List<String> get _urls {
+    // جرّب روابط Firestore أولاً (حتى hotlinks) — البديل من ويكيبيديا فقط عند الفشل.
     final base = touryResolveImageUrls(widget.url, widget.alternateUrls);
-    final withoutDeadLinks = _canFetchPlacePhoto
-        ? base.where((u) => !touryIsUnreliableHotlinkUrl(u)).toList()
-        : base;
-    return <String>[...withoutDeadLinks, ..._extraUrls];
+    return <String>[...base, ..._extraUrls];
   }
 
   @override
@@ -468,16 +466,19 @@ class _TouryNetworkImageState extends State<TouryNetworkImage> {
         oldWidget.url,
         oldWidget.alternateUrls,
       );
-      unawaited(TouryImageCache.evictAll(
-        oldUrls,
-        documentId: oldWidget.documentId,
-      ));
       final newUrls = touryResolveImageUrls(widget.url, widget.alternateUrls);
-      unawaited(TouryImageCache.evictAll(
-        newUrls,
-        documentId: widget.documentId,
-      ));
-      touryInvalidatePlacePhotoCache(documentId: oldWidget.documentId);
+      final urlsChanged = oldUrls.join('|') != newUrls.join('|') ||
+          oldWidget.documentId != widget.documentId;
+      // لا تمسح كاش الصور الجديدة — ذلك يبطّئ التمرير والقوائم المعاد تدويرها.
+      if (urlsChanged && oldUrls.isNotEmpty) {
+        unawaited(TouryImageCache.evictAll(
+          oldUrls,
+          documentId: oldWidget.documentId,
+        ));
+        if (oldWidget.documentId != widget.documentId) {
+          touryInvalidatePlacePhotoCache(documentId: oldWidget.documentId);
+        }
+      }
       _memoryBytes = null;
       _loadingFirebaseBytes = false;
       _firebaseBytesAttemptedFor = null;
@@ -497,8 +498,12 @@ class _TouryNetworkImageState extends State<TouryNetworkImage> {
     return name != null && name.isNotEmpty;
   }
 
+  /// لا تضرب ويكيبيديا إلا عند غياب صورة موثوقة من Firestore.
   void _maybePrefetchPlacePhoto() {
     if (!_canFetchPlacePhoto || _placePhotoPrefetchStarted) {
+      return;
+    }
+    if (_hasReliableFirestoreImageUrls) {
       return;
     }
     _placePhotoPrefetchStarted = true;
@@ -508,7 +513,9 @@ class _TouryNetworkImageState extends State<TouryNetworkImage> {
       placeName: widget.placeName!.trim(),
       latitude: widget.latitude,
       longitude: widget.longitude,
-    ).then((photoUrl) {
+    )
+        .timeout(const Duration(seconds: 8))
+        .then((photoUrl) {
       if (!mounted) return;
       _placePhotoFetchDone = true;
       _fetchingPlacePhoto = false;
@@ -517,13 +524,16 @@ class _TouryNetworkImageState extends State<TouryNetworkImage> {
         if (mounted) setState(() {});
         return;
       }
-      final shouldUseNow =
-          _urls.isEmpty || !_hasReliableFirestoreImageUrls;
-      if (!shouldUseNow) return;
       if (_extraUrls.contains(photoUrl)) return;
       setState(() {
         _extraUrls.add(photoUrl);
         _attemptIndex = _urls.length - 1;
+      });
+    }).catchError((_) {
+      if (!mounted) return;
+      setState(() {
+        _placePhotoFetchDone = true;
+        _fetchingPlacePhoto = false;
       });
     });
   }
@@ -551,19 +561,25 @@ class _TouryNetworkImageState extends State<TouryNetworkImage> {
       return;
     }
     _fetchingPlacePhoto = true;
-    final photoUrl = await touryResolvePlacePhotoUrl(
-      documentId: widget.documentId,
-      placeName: widget.placeName!.trim(),
-      latitude: widget.latitude,
-      longitude: widget.longitude,
-    );
+    String? photoUrl;
+    try {
+      photoUrl = await touryResolvePlacePhotoUrl(
+        documentId: widget.documentId,
+        placeName: widget.placeName!.trim(),
+        latitude: widget.latitude,
+        longitude: widget.longitude,
+      ).timeout(const Duration(seconds: 8));
+    } catch (_) {
+      photoUrl = null;
+    }
     if (!mounted) return;
     _placePhotoFetchDone = true;
     _fetchingPlacePhoto = false;
     _cachedPlacePhotoUrl = photoUrl;
-    if (photoUrl != null && !_extraUrls.contains(photoUrl)) {
+    if (photoUrl != null && photoUrl.isNotEmpty && !_extraUrls.contains(photoUrl)) {
+      final url = photoUrl;
       setState(() {
-        _extraUrls.add(photoUrl);
+        _extraUrls.add(url);
         _attemptIndex = _urls.length - 1;
       });
       return;
@@ -574,12 +590,12 @@ class _TouryNetworkImageState extends State<TouryNetworkImage> {
   bool get _expandWidth => widget.width != null && !widget.width!.isFinite;
   bool get _expandHeight => widget.height != null && !widget.height!.isFinite;
 
-  int? _memCacheDim(double? logical, BuildContext context) {
-    if (logical == null || !logical.isFinite || logical <= 0) {
-      return null;
-    }
+  int _memCacheDim(double? logical, BuildContext context, {double fallbackLogical = 420}) {
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    return (logical * dpr).round().clamp(64, 1200);
+    final base = (logical != null && logical.isFinite && logical > 0)
+        ? logical
+        : fallbackLogical;
+    return (base * dpr).round().clamp(64, 900);
   }
 
   bool _isFirebaseStorageUrl(String url) =>
@@ -681,6 +697,17 @@ class _TouryNetworkImageState extends State<TouryNetworkImage> {
             )
           : _failureWidget(imageWidth, imageHeight);
     } else {
+      final screenW = MediaQuery.sizeOf(context).width;
+      final memW = _memCacheDim(
+        imageWidth ?? screenW,
+        context,
+        fallbackLogical: screenW.clamp(160.0, 720.0).toDouble(),
+      );
+      final memH = _memCacheDim(
+        imageHeight,
+        context,
+        fallbackLogical: (imageHeight ?? 220.0).clamp(120.0, 480.0).toDouble(),
+      );
       child = CachedNetworkImage(
         key: ValueKey(
           TouryImageCache.keyFor(
@@ -697,9 +724,9 @@ class _TouryNetworkImageState extends State<TouryNetworkImage> {
         width: imageWidth,
         height: imageHeight,
         fit: widget.fit,
-        memCacheWidth: _memCacheDim(imageWidth, context),
-        memCacheHeight: _memCacheDim(imageHeight, context),
-        fadeInDuration: const Duration(milliseconds: 120),
+        memCacheWidth: memW,
+        memCacheHeight: memH,
+        fadeInDuration: const Duration(milliseconds: 80),
         httpHeaders: const {
           'Accept': 'image/*',
           'User-Agent': kTouryHttpUserAgent,

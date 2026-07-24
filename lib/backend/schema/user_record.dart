@@ -175,6 +175,11 @@ class UserRecord extends FirestoreRecord {
   String get modelCar => _modelCar ?? '';
   bool hasModelCar() => _modelCar != null;
 
+  // "preferred_locale" field.
+  String? _preferredLocale;
+  String get preferredLocale => _preferredLocale ?? '';
+  bool hasPreferredLocale() => _preferredLocale != null;
+
   void _initializeFields() {
     _email = snapshotData['email'] as String?;
     _displayName = snapshotData['display_name'] as String?;
@@ -217,6 +222,7 @@ class UserRecord extends FirestoreRecord {
     _loceshnMndobNow = snapshotData['loceshnMndobNow'] as LatLng?;
     _nameCar = snapshotData['NameCar'] as String?;
     _modelCar = snapshotData['ModelCar'] as String?;
+    _preferredLocale = snapshotData['preferred_locale'] as String?;
   }
 
   static CollectionReference get collection =>
@@ -281,6 +287,7 @@ Map<String, dynamic> createUserRecordData({
   LatLng? loceshnMndobNow,
   String? nameCar,
   String? modelCar,
+  String? preferredLocale,
 }) {
   final firestoreData = mapToFirestore(
     <String, dynamic>{
@@ -312,6 +319,7 @@ Map<String, dynamic> createUserRecordData({
       'loceshnMndobNow': loceshnMndobNow,
       'NameCar': nameCar,
       'ModelCar': modelCar,
+      'preferred_locale': preferredLocale,
     }.withoutNulls,
   );
 

@@ -1,6 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/gestures.dart';
 
 import '/auth/firebase_auth/auth_util.dart';
+import '/core/toury_auth_navigation.dart';
+import '/core/toury_google_sign_in.dart';
 import '/flutter_flow/flutter_flow_animations.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
@@ -28,6 +31,19 @@ class _LogenWidgetState extends State<LogenWidget>
   final scaffoldKey = GlobalKey<ScaffoldState>();
 
   final animationsMap = <String, AnimationInfo>{};
+  bool _googleSignInLoading = false;
+
+  Future<void> _handleGoogleSignIn() async {
+    if (_googleSignInLoading) return;
+    safeSetState(() => _googleSignInLoading = true);
+    try {
+      await tourySignInWithGoogle(context);
+    } finally {
+      if (mounted) {
+        safeSetState(() => _googleSignInLoading = false);
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -433,12 +449,9 @@ class _LogenWidgetState extends State<LogenWidget>
                                           return;
                                         }
 
-                                        context.goNamedAuth(
-                                            DemoDWidget.routeName,
-                                            context.mounted);
+                                        await touryFinishSignIn(context, user);
                                       },
-                                      text: 
-                                     'Create Account '.tr(),
+                                      text: 'Login'.tr(),
                                       options: FFButtonOptions(
                                         width: double.infinity,
                                         height: 44.0,
@@ -470,6 +483,46 @@ class _LogenWidgetState extends State<LogenWidget>
                                       ),
                                     ),
                                   ),
+                                  Padding(
+                                    padding:
+                                        const EdgeInsetsDirectional.fromSTEB(
+                                            0.0, 0.0, 0.0, 16.0),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Divider(
+                                            color: FlutterFlowTheme.of(context)
+                                                .alternate,
+                                          ),
+                                        ),
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 12.0),
+                                          child: Text(
+                                            'auth_google_or'.tr(),
+                                            style: FlutterFlowTheme.of(context)
+                                                .bodySmall,
+                                          ),
+                                        ),
+                                        Expanded(
+                                          child: Divider(
+                                            color: FlutterFlowTheme.of(context)
+                                                .alternate,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding:
+                                        const EdgeInsetsDirectional.fromSTEB(
+                                            0.0, 0.0, 0.0, 16.0),
+                                    child: TouryGoogleSignInButton(
+                                      label: 'Login with Google'.tr(),
+                                      loading: _googleSignInLoading,
+                                      onPressed: _handleGoogleSignIn,
+                                    ),
+                                  ),
 
                                   // You will have to add an action on this rich text to go to your login page.
                                   Padding(
@@ -481,23 +534,49 @@ class _LogenWidgetState extends State<LogenWidget>
                                           MediaQuery.of(context).textScaler,
                                       text: TextSpan(
                                         children: [
-
                                           TextSpan(
-  text: "don't_have_account".tr(),
-  style: FlutterFlowTheme.of(context).bodyMedium.override(
-        fontFamily: FlutterFlowTheme.of(context).bodyMediumFamily,
-        letterSpacing: 0.0,
-        useGoogleFonts: !FlutterFlowTheme.of(context).bodyMediumIsCustom,
-      ),
-),
-                                        TextSpan(
-  text: "Sign Up here".tr(),
-  style: FlutterFlowTheme.of(context).bodyMedium.override(
-        fontFamily: FlutterFlowTheme.of(context).bodyMediumFamily,
-        letterSpacing: 0.0,
-        useGoogleFonts: !FlutterFlowTheme.of(context).bodyMediumIsCustom,
-      ),
-),
+                                            text: "don't_have_account".tr(),
+                                            style: FlutterFlowTheme.of(context)
+                                                .bodyMedium
+                                                .override(
+                                                  fontFamily:
+                                                      FlutterFlowTheme.of(
+                                                              context)
+                                                          .bodyMediumFamily,
+                                                  letterSpacing: 0.0,
+                                                  useGoogleFonts:
+                                                      !FlutterFlowTheme.of(
+                                                              context)
+                                                          .bodyMediumIsCustom,
+                                                ),
+                                          ),
+                                          TextSpan(
+                                            text: ' ${"Sign Up here".tr()}',
+                                            style: FlutterFlowTheme.of(context)
+                                                .bodyMedium
+                                                .override(
+                                                  fontFamily:
+                                                      FlutterFlowTheme.of(
+                                                              context)
+                                                          .bodyMediumFamily,
+                                                  color: FlutterFlowTheme.of(
+                                                          context)
+                                                      .primary,
+                                                  letterSpacing: 0.0,
+                                                  fontWeight: FontWeight.w600,
+                                                  useGoogleFonts:
+                                                      !FlutterFlowTheme.of(
+                                                              context)
+                                                          .bodyMediumIsCustom,
+                                                ),
+                                            recognizer: TapGestureRecognizer()
+                                              ..onTap = () {
+                                                context.pushNamed(
+                                                  CreateAccount1ShrekWidget
+                                                      .routeName,
+                                                );
+                                              },
+                                          ),
                                         ],
                                         style: FlutterFlowTheme.of(context)
                                             .bodyMedium

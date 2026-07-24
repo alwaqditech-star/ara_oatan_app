@@ -75,6 +75,23 @@ class CountriesRecord extends FirestoreRecord {
   double get currencyFRG => _currencyFRG ?? 0.0;
   bool hasCurrencyFRG() => _currencyFRG != null;
 
+  Map<String, String>? _namesI18n;
+  Map<String, String> get namesI18n => _namesI18n ?? const {};
+
+  String? _isoCode;
+  String get isoCode => _isoCode ?? '';
+
+  LatLng? _geoCenter;
+  LatLng? get geoCenter => _geoCenter;
+
+  LatLng? _boundsSw;
+  LatLng? get boundsSw => _boundsSw;
+
+  LatLng? _boundsNe;
+  LatLng? get boundsNe => _boundsNe;
+
+  bool get hasGeoBounds => _boundsSw != null && _boundsNe != null;
+
   void _initializeFields() {
     _naim = snapshotData['naim'] as String?;
     _osf = snapshotData['osf'] as String?;
@@ -88,6 +105,21 @@ class CountriesRecord extends FirestoreRecord {
     _vat = castToType<int>(snapshotData['vat']);
     _currencySymbol = snapshotData['CurrencySymbol'] as String?;
     _currencyFRG = castToType<double>(snapshotData['CurrencyFRG']);
+    _namesI18n = _parseI18nStringMap(snapshotData['names_i18n']);
+    _isoCode = snapshotData['iso_code'] as String?;
+    _geoCenter = snapshotData['geo_center'] as LatLng?;
+    _boundsSw = snapshotData['bounds_sw'] as LatLng?;
+    _boundsNe = snapshotData['bounds_ne'] as LatLng?;
+  }
+
+  static Map<String, String>? _parseI18nStringMap(dynamic raw) {
+    if (raw == null || raw is! Map) return null;
+    final out = <String, String>{};
+    raw.forEach((key, value) {
+      final text = value?.toString().trim() ?? '';
+      if (text.isNotEmpty) out[key.toString()] = text;
+    });
+    return out.isEmpty ? null : out;
   }
 
   static CollectionReference get collection =>
@@ -137,6 +169,11 @@ Map<String, dynamic> createCountriesRecordData({
   int? vat,
   String? currencySymbol,
   double? currencyFRG,
+  Map<String, String>? namesI18n,
+  String? isoCode,
+  LatLng? geoCenter,
+  LatLng? boundsSw,
+  LatLng? boundsNe,
 }) {
   final firestoreData = mapToFirestore(
     <String, dynamic>{
@@ -152,6 +189,11 @@ Map<String, dynamic> createCountriesRecordData({
       'vat': vat,
       'CurrencySymbol': currencySymbol,
       'CurrencyFRG': currencyFRG,
+      'names_i18n': namesI18n,
+      'iso_code': isoCode,
+      'geo_center': geoCenter,
+      'bounds_sw': boundsSw,
+      'bounds_ne': boundsNe,
     }.withoutNulls,
   );
 

@@ -37,25 +37,56 @@ abstract final class TouryBrand {
       BorderRadius.circular(radiusLg);
 
   // Elevation / shadows
-  static List<BoxShadow> cardShadow({bool elevated = false}) => [
+  static bool isDark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+
+  static Color surfaceFor(BuildContext context) =>
+      isDark(context) ? const Color(0xFF151B1F) : surface;
+
+  static Color cardFor(BuildContext context) =>
+      isDark(context) ? const Color(0xFF1E262B) : surfaceCard;
+
+  static Color borderFor(BuildContext context) =>
+      isDark(context) ? const Color(0xFF3A4549) : border;
+
+  static Color textPrimaryFor(BuildContext context) =>
+      isDark(context) ? const Color(0xFFF2FBFA) : textPrimary;
+
+  static Color textSecondaryFor(BuildContext context) =>
+      isDark(context) ? const Color(0xFFAAC0BD) : textSecondary;
+
+  static List<BoxShadow> cardShadow({
+    bool elevated = false,
+    bool dark = false,
+  }) => [
         BoxShadow(
-          color: tealDark.withValues(alpha: elevated ? 0.14 : 0.08),
+          color: dark
+              ? Colors.black.withValues(alpha: elevated ? 0.32 : 0.20)
+              : tealDark.withValues(alpha: elevated ? 0.14 : 0.08),
           blurRadius: elevated ? 20 : 14,
           offset: Offset(0, elevated ? 8 : 4),
         ),
       ];
 
   static BoxDecoration cardDecoration({
+    BuildContext? context,
     Color? color,
     bool elevated = false,
     Border? border,
-  }) =>
-      BoxDecoration(
-        color: color ?? surfaceCard,
+  }) {
+    final dark = context != null && isDark(context);
+    return BoxDecoration(
+        color: color ?? (dark ? const Color(0xFF1E262B) : surfaceCard),
         borderRadius: borderRadiusLg,
-        border: border ?? Border.all(color: TouryBrand.border.withValues(alpha: 0.6)),
-        boxShadow: cardShadow(elevated: elevated),
+        border: border ??
+            Border.all(
+              color: dark
+                  ? const Color(0xFF3A4549)
+                  : TouryBrand.border.withValues(alpha: 0.6),
+            ),
+        boxShadow: cardShadow(elevated: elevated, dark: dark),
       );
+  }
 
   static LinearGradient get primaryGradient => const LinearGradient(
         begin: Alignment.topLeft,
@@ -121,16 +152,16 @@ abstract final class AppThemeBuilder {
       secondary: TouryBrand.teal,
       onSecondary: Color(0xFF0D2B29),
       tertiary: Color(0xFF1A786E),
-      surface: Color(0xFF1D2428),
-      onSurface: Color(0xFFE8FAF8),
+      surface: Color(0xFF151B1F),
+      onSurface: Color(0xFFF2FBFA),
       error: TouryBrand.error,
-      outline: Color(0xFF2D3D3C),
+      outline: Color(0xFF4A575C),
     );
 
     return _baseTheme(
       colorScheme: colorScheme,
-      scaffoldBg: const Color(0xFF1D2428),
-      cardBg: const Color(0xFF252D32),
+      scaffoldBg: const Color(0xFF151B1F),
+      cardBg: const Color(0xFF1E262B),
       isDark: true,
     );
   }
@@ -142,8 +173,17 @@ abstract final class AppThemeBuilder {
     required bool isDark,
   }) {
     final inputFill = isDark
-        ? const Color(0xFF2A3338)
+        ? const Color(0xFF2A3439)
         : Colors.white;
+    final inputBorder = isDark
+        ? const Color(0xFF4A575C)
+        : TouryBrand.border.withValues(alpha: 0.9);
+    final hintColor = isDark
+        ? const Color(0xFF9AADAB)
+        : TouryBrand.textSecondary.withValues(alpha: 0.7);
+    final labelColor = isDark
+        ? const Color(0xFFC5D4D2)
+        : TouryBrand.textSecondary;
 
     return ThemeData(
       useMaterial3: true,
@@ -151,14 +191,20 @@ abstract final class AppThemeBuilder {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: scaffoldBg,
       fontFamily: 'cairo',
+      // Cairo covers Arabic + Latin; Noto Sans covers Cyrillic + Kyrgyz ң/ө/ү.
+      fontFamilyFallback: const [
+        'Noto Sans',
+        'Roboto',
+        'Arial',
+      ],
       splashFactory: InkRipple.splashFactory,
       visualDensity: VisualDensity.adaptivePlatformDensity,
       appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 2,
         centerTitle: true,
-        backgroundColor: isDark ? const Color(0xFF252D32) : Colors.white,
-        foregroundColor: isDark ? const Color(0xFFE8FAF8) : TouryBrand.tealDark,
+        backgroundColor: isDark ? const Color(0xFF1E262B) : Colors.white,
+        foregroundColor: isDark ? const Color(0xFFF2FBFA) : TouryBrand.tealDark,
         surfaceTintColor: Colors.transparent,
         systemOverlayStyle: isDark
             ? SystemUiOverlayStyle.light
@@ -170,7 +216,7 @@ abstract final class AppThemeBuilder {
           color: isDark ? const Color(0xFFE8FAF8) : TouryBrand.tealDark,
         ),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         elevation: 0,
         color: cardBg,
         surfaceTintColor: Colors.transparent,
@@ -214,10 +260,15 @@ abstract final class AppThemeBuilder {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: TouryBrand.tealDark,
+          foregroundColor:
+              isDark ? const Color(0xFF0AE6C8) : TouryBrand.tealDark,
           minimumSize: const Size(64, 48),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          side: BorderSide(color: TouryBrand.teal.withValues(alpha: 0.6)),
+          side: BorderSide(
+            color: isDark
+                ? const Color(0xFF0AE6C8).withValues(alpha: 0.55)
+                : TouryBrand.teal.withValues(alpha: 0.6),
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: TouryBrand.borderRadiusMd,
           ),
@@ -230,7 +281,8 @@ abstract final class AppThemeBuilder {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: TouryBrand.tealDark,
+          foregroundColor:
+              isDark ? const Color(0xFF0AE6C8) : TouryBrand.tealDark,
           textStyle: const TextStyle(
             fontFamily: 'cairo',
             fontWeight: FontWeight.w600,
@@ -248,13 +300,14 @@ abstract final class AppThemeBuilder {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: TouryBrand.borderRadiusMd,
-          borderSide: BorderSide(
-            color: TouryBrand.border.withValues(alpha: 0.9),
-          ),
+          borderSide: BorderSide(color: inputBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: TouryBrand.borderRadiusMd,
-          borderSide: const BorderSide(color: TouryBrand.teal, width: 2),
+          borderSide: BorderSide(
+            color: isDark ? const Color(0xFF0AE6C8) : TouryBrand.teal,
+            width: 2,
+          ),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: TouryBrand.borderRadiusMd,
@@ -262,21 +315,24 @@ abstract final class AppThemeBuilder {
         ),
         labelStyle: TextStyle(
           fontFamily: 'cairo',
-          color: isDark ? const Color(0xFF95A1AC) : TouryBrand.textSecondary,
+          color: labelColor,
         ),
         hintStyle: TextStyle(
           fontFamily: 'cairo',
-          color: isDark
-              ? const Color(0xFF6B7A79)
-              : TouryBrand.textSecondary.withValues(alpha: 0.7),
+          color: hintColor,
+        ),
+        floatingLabelStyle: TextStyle(
+          fontFamily: 'cairo',
+          color: isDark ? const Color(0xFF0AE6C8) : TouryBrand.tealDark,
         ),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         elevation: 0,
-        backgroundColor: isDark ? const Color(0xFF252D32) : Colors.white,
-        selectedItemColor: TouryBrand.tealDark,
+        backgroundColor: isDark ? const Color(0xFF1E262B) : Colors.white,
+        selectedItemColor:
+            isDark ? const Color(0xFF0AE6C8) : TouryBrand.tealDark,
         unselectedItemColor:
-            isDark ? const Color(0xFF6B7A79) : TouryBrand.textSecondary,
+            isDark ? const Color(0xFF9AADAB) : TouryBrand.textSecondary,
         selectedLabelStyle: const TextStyle(
           fontFamily: 'cairo',
           fontSize: 12,
@@ -307,7 +363,7 @@ abstract final class AppThemeBuilder {
           color: Colors.white,
         ),
       ),
-      dialogTheme: DialogTheme(
+      dialogTheme: DialogThemeData(
         elevation: 8,
         backgroundColor: cardBg,
         surfaceTintColor: Colors.transparent,
@@ -330,9 +386,10 @@ abstract final class AppThemeBuilder {
           ),
         ),
       ),
-      tabBarTheme: TabBarTheme(
-        labelColor: TouryBrand.tealDark,
-        unselectedLabelColor: TouryBrand.textSecondary,
+      tabBarTheme: TabBarThemeData(
+        labelColor: isDark ? const Color(0xFF0AE6C8) : TouryBrand.tealDark,
+        unselectedLabelColor:
+            isDark ? const Color(0xFF9AADAB) : TouryBrand.textSecondary,
         indicator: BoxDecoration(
           gradient: TouryBrand.primaryGradient,
           borderRadius: BorderRadius.circular(4),

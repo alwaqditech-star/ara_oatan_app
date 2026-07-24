@@ -1,9 +1,10 @@
+import '/core/toury_gemini_config.dart';
 import 'package:flutter/material.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:http/http.dart' as http;
 import '/flutter_flow/flutter_flow_util.dart';
 
-const _kGeminiApiKey = 'AIzaSyAetkvkageq6gVUEKGuqzBkVc_97rqIOqw';
+const _kGeminiApiKey = TouryGeminiConfig.apiKey;
 
 GenerativeModel? _geminiProModel;
 GenerativeModel? _geminiFlashModel;

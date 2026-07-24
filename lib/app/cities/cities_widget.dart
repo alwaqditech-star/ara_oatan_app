@@ -5,6 +5,8 @@ import '/flutter_flow/flutter_flow_util.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import '/core/toury_firestore_cache.dart';
+import '/core/toury_geo_i18n.dart';
+import '/core/toury_image.dart';
 import 'cities_model.dart';
 export 'cities_model.dart';
 
@@ -274,10 +276,15 @@ class _CitiesWidgetState extends State<CitiesWidget> {
                                         url: columnCitiesRecord.img,
                                         documentId:
                                             columnCitiesRecord.reference.id,
-                                        placeName: columnCitiesRecord.naim,
+                                        placeName: touryCityName(
+                                          context,
+                                          columnCitiesRecord,
+                                        ),
                                         width: double.infinity,
                                         height: TouryLayout.cardImageHeight(context),
                                         fit: BoxFit.cover,
+                                        fallbackAsset: kTouryImageFallback,
+                                        useBrandedFallback: true,
                                       ),
                                     ),
                                     Row(
@@ -285,11 +292,18 @@ class _CitiesWidgetState extends State<CitiesWidget> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        Padding(
+                                        Expanded(
+                                          child: Padding(
                                           padding: const EdgeInsetsDirectional
                                               .fromSTEB(0.0, 8.0, 0.0, 0.0),
                                           child: Text(
-                                            columnCitiesRecord.naim,
+                                            touryCityName(
+                                              context,
+                                              columnCitiesRecord,
+                                            ),
+                                            textAlign: TextAlign.center,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
                                             style: FlutterFlowTheme.of(context)
                                                 .bodyLarge
                                                 .override(
@@ -304,6 +318,7 @@ class _CitiesWidgetState extends State<CitiesWidget> {
                                                           .bodyLargeIsCustom,
                                                 ),
                                           ),
+                                        ),
                                         ),
                                       ],
                                     ),

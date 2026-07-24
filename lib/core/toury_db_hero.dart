@@ -42,6 +42,8 @@ Widget _heroImage({
       width: width,
       height: height,
       fit: BoxFit.cover,
+      fallbackAsset: kTouryImageFallback,
+      useBrandedFallback: true,
     ),
   );
 }

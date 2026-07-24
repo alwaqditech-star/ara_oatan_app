@@ -3,95 +3,23 @@ const admin = require("firebase-admin");
 admin.initializeApp();
 
 const ngeniusPayments = require("./ngenius_payments.js");
+const secureIntegrations = require("./secure_integrations.js");
 exports.createNGeniusPayment = ngeniusPayments.createNGeniusPayment;
 exports.getNGeniusPayment = ngeniusPayments.getNGeniusPayment;
+exports.finalizeNGeniusBooking = ngeniusPayments.finalizeNGeniusBooking;
+exports.createCashBooking = ngeniusPayments.createCashBooking;
+exports.finalizeNGeniusWalletTopUp =
+  ngeniusPayments.finalizeNGeniusWalletTopUp;
+exports.createWalletWithdrawalRequest =
+  ngeniusPayments.createWalletWithdrawalRequest;
+exports.finalizeNGeniusExtraHours =
+  ngeniusPayments.finalizeNGeniusExtraHours;
 exports.refundNGeniusPayment = ngeniusPayments.refundNGeniusPayment;
-
-const braintree = require("braintree");
-
-// Test credentials
-const kTestMerchantId = "czbsx9zswzgfw6rg";
-const kTestPublicKey = "trmtwxffk6gk2kq5";
-const kTestPrivateKey = "1104e5ebadeda396aa74afff71cb9549";
-
-// Prod credentials
-const kProdMerchantId = "";
-const kProdPublicKey = "";
-const kProdPrivateKey = "";
-
-const merchantId = (isProd) => (isProd ? kProdMerchantId : kTestMerchantId);
-const publicKey = (isProd) => (isProd ? kProdPublicKey : kTestPublicKey);
-const privateKey = (isProd) => (isProd ? kProdPrivateKey : kTestPrivateKey);
-
-/**
- *
- */
-exports.processBraintreePayment = functions
-  .region("us-central1")
-  .https.onCall(async (data, context) => {
-    if (!context.auth) {
-      return "Unauthenticated calls are not allowed.";
-    }
-    const amount = data.amount;
-    const paymentNonce = data.paymentNonce;
-    const deviceData = data.deviceData;
-    return await processTransaction(amount, paymentNonce, deviceData, true);
-  });
-
-/**
- *
- */
-exports.processBraintreeTestPayment = functions
-  .region("us-central1")
-  .https.onCall(async (data, context) => {
-    if (!context.auth) {
-      return "Unauthenticated calls are not allowed.";
-    }
-    const amount = data.amount;
-    const paymentNonce = data.paymentNonce;
-    const deviceData = data.deviceData;
-    return await processTransaction(amount, paymentNonce, deviceData, false);
-  });
-
-async function processTransaction(amount, paymentNonce, deviceData, isProd) {
-  const gateway = new braintree.BraintreeGateway({
-    environment: isProd
-      ? braintree.Environment.Production
-      : braintree.Environment.Sandbox,
-    merchantId: merchantId(isProd),
-    publicKey: publicKey(isProd),
-    privateKey: privateKey(isProd),
-  });
-  return await gateway.transaction
-    .sale({
-      amount,
-      paymentMethodNonce: paymentNonce,
-      deviceData,
-      options: {
-        submitForSettlement: true,
-      },
-    })
-    .then(
-      (result) => {
-        return result.success
-          ? { transactionId: result.transaction.id }
-          : { error: "Error processing payment." };
-      },
-      async (error) => {
-        console.log(`Error: ${error}`);
-        return { error: userFacingMessage(error) };
-      },
-    );
-}
-
-/**
- * Sanitize the error message for the user.
- */
-function userFacingMessage(error) {
-  return error.type
-    ? error.message
-    : "An error occurred, developers have been alerted";
-}
+exports.ngeniusWebhook = ngeniusPayments.ngeniusWebhook;
+exports.sendWhatsAppMessage = secureIntegrations.sendWhatsAppMessage;
+exports.reverseGeocode = secureIntegrations.reverseGeocode;
+exports.getRoadRoute = secureIntegrations.getRoadRoute;
+exports.waslRequest = secureIntegrations.waslRequest;
 const kFcmTokensCollection = "fcm_tokens";
 const kPushNotificationsCollection = "ff_push_notifications";
 const kUserPushNotificationsCollection = "ff_user_push_notifications";
@@ -153,7 +81,7 @@ exports.sendPushNotificationsTrigger = functions
   .region("us-central1")
   .runWith(kPushNotificationRuntimeOpts)
   .firestore.document(`${kPushNotificationsCollection}/{id}`)
-  .onCreate(async (snapshot, _) => {
+  .onCreate(async (snapshot) => {
     try {
       // Ignore scheduled push notifications on create
       const scheduledTime = snapshot.data().scheduled_time || "";
@@ -172,7 +100,7 @@ exports.sendUserPushNotificationsTrigger = functions
   .region("us-central1")
   .runWith(kPushNotificationRuntimeOpts)
   .firestore.document(`${kUserPushNotificationsCollection}/{id}`)
-  .onCreate(async (snapshot, _) => {
+  .onCreate(async (snapshot) => {
     try {
       // Ignore scheduled push notifications on create
       const scheduledTime = snapshot.data().scheduled_time || "";
@@ -327,6 +255,5 @@ exports.onUserDeleted = functions
   .region("us-central1")
   .auth.user()
   .onDelete(async (user) => {
-    let firestore = admin.firestore();
-    let userRef = firestore.doc("user/" + user.uid);
+    await admin.firestore().doc("user/" + user.uid).delete();
   });

@@ -25,11 +25,12 @@ class PaymentMethodsRecord extends FirestoreRecord {
   String get naim => _naim ?? '';
   bool hasNaim() => _naim != null;
 
-  // "numpercard" field.
-  String? _numpercard;
-  String get numpercard => _numpercard ?? '';
-  bool hasNumpercard() => _numpercard != null;
+  /// PCI-safe last four digits only (preferred storage field).
+  String? _last4;
+  String get last4 => _last4 ?? '';
+  bool hasLast4() => _last4 != null;
 
+  // Legacy — may exist on old documents; never written by the app.
   // "yy" field.
   String? _yy;
   String get yy => _yy ?? '';
@@ -40,11 +41,7 @@ class PaymentMethodsRecord extends FirestoreRecord {
   String get mm => _mm ?? '';
   bool hasMm() => _mm != null;
 
-  // "ccv" field.
-  String? _ccv;
-  String get ccv => _ccv ?? '';
-  bool hasCcv() => _ccv != null;
-
+  // Legacy CVV — may exist on old documents; never written by the app.
   // "acctev" field.
   bool? _acctev;
   bool get acctev => _acctev ?? false;
@@ -55,13 +52,15 @@ class PaymentMethodsRecord extends FirestoreRecord {
   DateTime? get dataAdd => _dataAdd;
   bool hasDataAdd() => _dataAdd != null;
 
+  /// Display-safe last four digits (prefers [last4], falls back for legacy docs).
+  String get displayLast4 => last4;
+
   void _initializeFields() {
     _userRev = castDocRef(snapshotData['userRev']);
     _naim = snapshotData['naim'] as String?;
-    _numpercard = snapshotData['numpercard'] as String?;
+    _last4 = snapshotData['last4'] as String?;
     _yy = snapshotData['yy'] as String?;
     _mm = snapshotData['mm'] as String?;
-    _ccv = snapshotData['ccv'] as String?;
     _acctev = snapshotData['acctev'] as bool?;
     _dataAdd = snapshotData['dataAdd'] as DateTime?;
   }
@@ -103,10 +102,9 @@ class PaymentMethodsRecord extends FirestoreRecord {
 Map<String, dynamic> createPaymentMethodsRecordData({
   DocumentReference? userRev,
   String? naim,
-  String? numpercard,
+  String? last4,
   String? yy,
   String? mm,
-  String? ccv,
   bool? acctev,
   DateTime? dataAdd,
 }) {
@@ -114,10 +112,9 @@ Map<String, dynamic> createPaymentMethodsRecordData({
     <String, dynamic>{
       'userRev': userRev,
       'naim': naim,
-      'numpercard': numpercard,
+      'last4': last4,
       'yy': yy,
       'mm': mm,
-      'ccv': ccv,
       'acctev': acctev,
       'dataAdd': dataAdd,
     }.withoutNulls,
@@ -134,10 +131,9 @@ class PaymentMethodsRecordDocumentEquality
   bool equals(PaymentMethodsRecord? e1, PaymentMethodsRecord? e2) {
     return e1?.userRev == e2?.userRev &&
         e1?.naim == e2?.naim &&
-        e1?.numpercard == e2?.numpercard &&
+        e1?.last4 == e2?.last4 &&
         e1?.yy == e2?.yy &&
         e1?.mm == e2?.mm &&
-        e1?.ccv == e2?.ccv &&
         e1?.acctev == e2?.acctev &&
         e1?.dataAdd == e2?.dataAdd;
   }
@@ -146,12 +142,11 @@ class PaymentMethodsRecordDocumentEquality
   int hash(PaymentMethodsRecord? e) => const ListEquality().hash([
         e?.userRev,
         e?.naim,
-        e?.numpercard,
+        e?.last4,
         e?.yy,
         e?.mm,
-        e?.ccv,
         e?.acctev,
-        e?.dataAdd
+        e?.dataAdd,
       ]);
 
   @override

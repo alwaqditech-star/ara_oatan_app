@@ -64,7 +64,7 @@ class _FlutterFlowIconButtonState extends State<FlutterFlowIconButton> {
     if (isFontAwesome) {
       FaIcon icon = widget.icon as FaIcon;
       effectiveIcon = FaIcon(
-        icon.icon,
+        icon.icon as FaIconData,
         size: icon.size,
       );
       iconSize = icon.size;
@@ -78,6 +78,28 @@ class _FlutterFlowIconButtonState extends State<FlutterFlowIconButton> {
       iconSize = icon.size;
       iconColor = icon.color;
     }
+  }
+
+  VoidCallback? get _onPressed {
+    final handler = widget.onPressed;
+    if (handler == null) return null;
+    // بدون مؤشر تحميل: لا تُعد بناء الزر مرتين عند كل ضغطة.
+    if (!widget.showLoadingIndicator) {
+      return () {
+        handler();
+      };
+    }
+    return () async {
+      if (loading) return;
+      setState(() => loading = true);
+      try {
+        await handler();
+      } finally {
+        if (mounted) {
+          setState(() => loading = false);
+        }
+      }
+    };
   }
 
   @override
@@ -151,44 +173,21 @@ class _FlutterFlowIconButtonState extends State<FlutterFlowIconButton> {
     return SizedBox(
       width: widget.buttonSize,
       height: widget.buttonSize,
-      child: Theme(
-        data: ThemeData.from(
-          colorScheme: Theme.of(context).colorScheme,
-          useMaterial3: true,
-        ),
-        child: IgnorePointer(
-          ignoring: (widget.showLoadingIndicator && loading),
-          child: IconButton(
-            icon: (widget.showLoadingIndicator && loading)
-                ? SizedBox(
-                    width: iconSize,
-                    height: iconSize,
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        iconColor ?? Colors.white,
-                      ),
-                    ),
-                  )
-                : effectiveIcon,
-            onPressed: widget.onPressed == null
-                ? null
-                : () async {
-                    if (loading) {
-                      return;
-                    }
-                    setState(() => loading = true);
-                    try {
-                      await widget.onPressed!();
-                    } finally {
-                      if (mounted) {
-                        setState(() => loading = false);
-                      }
-                    }
-                  },
-            splashRadius: widget.buttonSize,
-            style: style,
-          ),
-        ),
+      child: IconButton(
+        icon: (widget.showLoadingIndicator && loading)
+            ? SizedBox(
+                width: iconSize,
+                height: iconSize,
+                child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    iconColor ?? Colors.white,
+                  ),
+                ),
+              )
+            : effectiveIcon,
+        onPressed: _onPressed,
+        splashRadius: widget.buttonSize,
+        style: style,
       ),
     );
   }

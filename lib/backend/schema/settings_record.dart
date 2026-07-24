@@ -35,9 +35,9 @@ class SettingsRecord extends FirestoreRecord {
   bool get oKcash => _oKcash ?? false;
   bool hasOKcash() => _oKcash != null;
 
-  // "islogenGoogle" field.
+  // "islogenGoogle" field — enabled by default unless admin sets false.
   bool? _islogenGoogle;
-  bool get islogenGoogle => _islogenGoogle ?? false;
+  bool get islogenGoogle => _islogenGoogle ?? true;
   bool hasIslogenGoogle() => _islogenGoogle != null;
 
   void _initializeFields() {

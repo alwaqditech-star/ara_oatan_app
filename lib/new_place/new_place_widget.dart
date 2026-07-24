@@ -1,4 +1,6 @@
 import '/backend/backend.dart';
+import 'package:easy_localization/easy_localization.dart';
+import '/core/toury_content_locale.dart';
 import '/backend/firebase_storage/storage.dart';
 import '/components/map_suggesta_new_place_widget.dart';
 import '/flutter_flow/flutter_flow_icon_button.dart';
@@ -1063,19 +1065,29 @@ class _NewPlaceWidgetState extends State<NewPlaceWidget> {
                                   .set(createMkanRecordData(
                                     naim: _model.textController1.text,
                                     osf: _model.textController3.text,
+                                    namesI18n: {
+                                      touryContentLocaleFromContext(context):
+                                          _model.textController1.text.trim(),
+                                    },
+                                    osfI18n: {
+                                      touryContentLocaleFromContext(context):
+                                          _model.textController3.text.trim(),
+                                    },
                                     img1: _model.uploadedFileUrl_uploadData1,
                                     acctev: false,
                                     location: FFAppState().mapSuggestaNewPlace,
                                     suggestedPlaceCity:
                                         _model.textController2.text,
                                     isSuggested: true,
+                                    contentLocale:
+                                        touryContentLocaleFromContext(context),
                                   ));
                               await showDialog(
                                 context: context,
                                 builder: (alertDialogContext) {
                                   return WebViewAware(
                                     child: AlertDialog(
-                                      title: const Text('شكرا'),
+                                      title: Text('ui_text_f0ad7ac205'.tr()),
                                       content: Text(FFLocalizations.of(context)
                                           .getVariableText(
                                         enText:
@@ -1099,7 +1111,8 @@ class _NewPlaceWidgetState extends State<NewPlaceWidget> {
                                         TextButton(
                                           onPressed: () =>
                                               Navigator.pop(alertDialogContext),
-                                          child: const Text('Ok'),
+                                          child:
+                                              Text('ui_text_b0a98216a3'.tr()),
                                         ),
                                       ],
                                     ),

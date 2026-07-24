@@ -1,9 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../auth_manager.dart';
+import '/core/toury_auth_navigation.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 
 import '/backend/backend.dart';
@@ -296,21 +297,53 @@ class FirebaseAuthManager extends AuthManager
     try {
       final userCredential = await signInFunc();
       if (userCredential?.user != null) {
-        await maybeCreateUser(userCredential!.user!);
+        try {
+          await maybeCreateUser(userCredential!.user!);
+        } catch (e) {
+          debugPrint('maybeCreateUser skipped ($authProvider): $e');
+        }
       }
-      return userCredential == null
+      final authUser = userCredential == null
           ? null
           : AraOatanAppFirebaseUser.fromUserCredential(userCredential);
+      if (authUser != null && context.mounted) {
+        await tourySyncAuthState(context, authUser);
+      }
+      return authUser;
     } on FirebaseAuthException catch (e) {
-      final errorMsg = switch (e.code) {
-        'email-already-in-use' =>
-          'Error: The email is already in use by a different account',
-        'INVALID_LOGIN_CREDENTIALS' =>
-          'Error: The supplied auth credential is incorrect, malformed or has expired',
-        _ => 'Error: ${e.message!}',
-      };
-      showSnackbar(context, errorMsg, type: TouryMessageType.error);
+      final errorMsg = _firebaseAuthErrorMessage(e);
+      if (context.mounted) {
+        showSnackbar(context, errorMsg, type: TouryMessageType.error);
+      }
+      return null;
+    } catch (e) {
+      debugPrint('_signInOrCreateAccount error ($authProvider): $e');
+      if (context.mounted) {
+        showSnackbar(
+          context,
+          'Error: $e',
+          type: TouryMessageType.error,
+        );
+      }
       return null;
     }
   }
+}
+
+String _firebaseAuthErrorMessage(FirebaseAuthException e) {
+  return switch (e.code) {
+    'email-already-in-use' =>
+      'Error: The email is already in use by a different account',
+    'invalid-email' => 'Error: Invalid email address',
+    'user-not-found' => 'Error: No account found for this email',
+    'wrong-password' => 'Error: Incorrect password',
+    'invalid-credential' || 'INVALID_LOGIN_CREDENTIALS' =>
+      'Error: Invalid email or password',
+    'weak-password' => 'Error: Password is too weak (use at least 6 characters)',
+    'operation-not-allowed' =>
+      'Error: This sign-in method is disabled in Firebase',
+    'network-request-failed' =>
+      'Error: Network error. Check your internet connection',
+    _ => 'Error: ${e.message ?? e.code}',
+  };
 }

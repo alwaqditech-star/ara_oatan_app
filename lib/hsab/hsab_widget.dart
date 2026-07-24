@@ -1,6 +1,8 @@
 import '/flutter_flow/flutter_flow_icon_button.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '/flutter_flow/flutter_flow_place_picker.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
+import '/core/toury_maps_config.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/flutter_flow_widgets.dart';
 import '/custom_code/actions/index.dart' as actions;
@@ -77,23 +79,24 @@ class _HsabWidgetState extends State<HsabWidget> {
                   letterSpacing: 0.0,
                 ),
           ),
-  actions:  [
-                    // LEFT (MENU)
-    Padding(
-      padding:  const EdgeInsetsDirectional.fromSTEB(0, 10, 10, 0),
-      child: FlutterFlowIconButton(
-        borderRadius: 20.0,
-        buttonSize: 40.0,
-        icon: const Icon(
-          Icons.arrow_back_ios_new,
-          color: Color(0xFF1F1F1F),
-        ),
-        onPressed: () {
-          Navigator.pop(context);
-        },
-      ),
-    ),
-          ],          centerTitle: true,
+          actions: [
+            // LEFT (MENU)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(0, 10, 10, 0),
+              child: FlutterFlowIconButton(
+                borderRadius: 20.0,
+                buttonSize: 40.0,
+                icon: const Icon(
+                  Icons.arrow_back_ios_new,
+                  color: Color(0xFF1F1F1F),
+                ),
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+              ),
+            ),
+          ],
+          centerTitle: true,
           elevation: 2.0,
         ),
         body: SafeArea(
@@ -102,10 +105,9 @@ class _HsabWidgetState extends State<HsabWidget> {
             mainAxisSize: MainAxisSize.max,
             children: [
               FlutterFlowPlacePicker(
-                iOSGoogleMapsApiKey: 'AIzaSyD0eS7iNUBMP4LYm53TiKzwx1j1Vm_mBdw',
-                androidGoogleMapsApiKey:
-                    'AIzaSyD0eS7iNUBMP4LYm53TiKzwx1j1Vm_mBdw',
-                webGoogleMapsApiKey: 'AIzaSyD0eS7iNUBMP4LYm53TiKzwx1j1Vm_mBdw',
+                iOSGoogleMapsApiKey: TouryMapsConfig.googleMapsApiKey,
+                androidGoogleMapsApiKey: TouryMapsConfig.googleMapsApiKey,
+                webGoogleMapsApiKey: TouryMapsConfig.googleMapsApiKey,
                 onSelect: (place) async {
                   safeSetState(() => _model.placePickerValue1 = place);
                 },
@@ -141,12 +143,9 @@ class _HsabWidgetState extends State<HsabWidget> {
                 padding:
                     const EdgeInsetsDirectional.fromSTEB(0.0, 11.0, 0.0, 0.0),
                 child: FlutterFlowPlacePicker(
-                  iOSGoogleMapsApiKey:
-                      'AIzaSyD0eS7iNUBMP4LYm53TiKzwx1j1Vm_mBdw',
-                  androidGoogleMapsApiKey:
-                      'AIzaSyD0eS7iNUBMP4LYm53TiKzwx1j1Vm_mBdw',
-                  webGoogleMapsApiKey:
-                      'AIzaSyD0eS7iNUBMP4LYm53TiKzwx1j1Vm_mBdw',
+                  iOSGoogleMapsApiKey: TouryMapsConfig.googleMapsApiKey,
+                  androidGoogleMapsApiKey: TouryMapsConfig.googleMapsApiKey,
+                  webGoogleMapsApiKey: TouryMapsConfig.googleMapsApiKey,
                   onSelect: (place) async {
                     safeSetState(() => _model.placePickerValue2 = place);
                   },
@@ -199,7 +198,7 @@ class _HsabWidgetState extends State<HsabWidget> {
                               TextButton(
                                 onPressed: () =>
                                     Navigator.pop(alertDialogContext),
-                                child: const Text('Ok'),
+                                child: Text('ui_text_b0a98216a3'.tr()),
                               ),
                             ],
                           ),

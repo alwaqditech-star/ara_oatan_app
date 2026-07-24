@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:provider/provider.dart';
 import '/core/toury_firestore_cache.dart';
+import '/core/toury_geo_display.dart';
 import '/core/toury_image.dart';
 import 'listvillnow_model.dart';
 export 'listvillnow_model.dart';
@@ -209,7 +210,9 @@ class _ListvillnowWidgetState extends State<ListvillnowWidget> {
                                     FFAppState().villnow =
                                         listViewVillagesRecord.reference;
                                     FFAppState().villtextnow =
-                                        listViewVillagesRecord.naim;
+                                        touryLocalizedVillageLabel(
+                                      listViewVillagesRecord,
+                                    );
                                     FFAppState().update(() {});
 
                                     context
@@ -240,12 +243,16 @@ class _ListvillnowWidgetState extends State<ListvillnowWidget> {
                                             child: TouryNetworkImage(
                                               url: listViewVillagesRecord.img,
                                               documentId: listViewVillagesRecord.reference.id,
-                                              placeName: listViewVillagesRecord.naim,
+                                              placeName: touryLocalizedVillageLabel(
+                                                listViewVillagesRecord,
+                                              ),
                                               latitude: listViewVillagesRecord.latLing?.latitude,
                                               longitude: listViewVillagesRecord.latLing?.longitude,
                                               width: 44.0,
                                               height: 44.0,
                                               fit: BoxFit.cover,
+                                              fallbackAsset: kTouryImageFallback,
+                                              useBrandedFallback: true,
                                             ),
                                           ),
                                         ),
@@ -267,7 +274,12 @@ class _ListvillnowWidgetState extends State<ListvillnowWidget> {
                                                         .fromSTEB(
                                                         0.0, 0.0, 0.0, 4.0),
                                                 child: Text(
-                                                  listViewVillagesRecord.naim,
+                                                  touryLocalizedVillageLabel(
+                                                    listViewVillagesRecord,
+                                                  ),
+                                                  maxLines: 2,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
                                                   style:
                                                       FlutterFlowTheme.of(
                                                               context)

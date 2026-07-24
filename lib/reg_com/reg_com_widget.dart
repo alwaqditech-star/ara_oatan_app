@@ -1,11 +1,14 @@
 import '/auth/firebase_auth/auth_util.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '/backend/backend.dart';
+import '/core/toury_content_locale.dart';
 import '/backend/firebase_storage/storage.dart';
 import '/components/list_dol_widget.dart';
 import '/components/list_region_widget.dart';
 import '/components/list_vill_widget.dart';
 import '/flutter_flow/flutter_flow_place_picker.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
+import '/core/toury_maps_config.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/flutter_flow_widgets.dart';
 import '/flutter_flow/upload_data.dart';
@@ -499,11 +502,11 @@ class _RegComWidgetState extends State<RegComWidget> {
                               ),
                             FlutterFlowPlacePicker(
                               iOSGoogleMapsApiKey:
-                                  'AIzaSyD0eS7iNUBMP4LYm53TiKzwx1j1Vm_mBdw',
+                                  TouryMapsConfig.googleMapsApiKey,
                               androidGoogleMapsApiKey:
-                                  'AIzaSyD0eS7iNUBMP4LYm53TiKzwx1j1Vm_mBdw',
+                                  TouryMapsConfig.googleMapsApiKey,
                               webGoogleMapsApiKey:
-                                  'AIzaSyD0eS7iNUBMP4LYm53TiKzwx1j1Vm_mBdw',
+                                  TouryMapsConfig.googleMapsApiKey,
                               onSelect: (place) async {
                                 safeSetState(
                                     () => _model.placePickerValue = place);
@@ -1212,11 +1215,18 @@ class _RegComWidgetState extends State<RegComWidget> {
                           (_model.uploadedFileUrl_uploadDataPdfSJL != '') &&
                           (_model.servesTextController.text != '') &&
                           (_model.phoneTextController.text != '')) {
+                        final loc = touryContentLocaleFromContext(context);
+                        final partnerName =
+                            _model.nameTextController.text.trim();
+                        final partnerDesc =
+                            _model.servesTextController.text.trim();
                         await MkanRecord.collection
                             .doc()
                             .set(createMkanRecordData(
-                              naim: _model.nameTextController.text,
-                              osf: _model.servesTextController.text,
+                              naim: partnerName,
+                              osf: partnerDesc,
+                              namesI18n: {loc: partnerName},
+                              osfI18n: {loc: partnerDesc},
                               acctev: false,
                               idVill: FFAppState().ShrekNCite,
                               location: _model.placePickerValue.latLng,
@@ -1230,20 +1240,21 @@ class _RegComWidgetState extends State<RegComWidget> {
                               userRev: currentUserReference,
                               emailUser: currentUserEmail,
                               pdfKtab: _model.uploadedFileUrl_uploadDataPdfRks,
+                              contentLocale:
+                                  touryContentLocaleFromContext(context),
                             ));
                         await showDialog(
                           context: context,
                           builder: (alertDialogContext) {
                             return WebViewAware(
                               child: AlertDialog(
-                                title: const Text('تم الإرسال'),
-                                content: const Text(
-                                    'تم إرسال الطلب بنجاح، وسيتم مراجعته والتواصل معك قريباً.'),
+                                title: Text('ui_text_471f24ef6b'.tr()),
+                                content: Text('ui_text_dbee2e6613'.tr()),
                                 actions: [
                                   TextButton(
                                     onPressed: () =>
                                         Navigator.pop(alertDialogContext),
-                                    child: const Text('موافق'),
+                                    child: Text('ui_text_9072549574'.tr()),
                                   ),
                                 ],
                               ),
@@ -1277,14 +1288,13 @@ class _RegComWidgetState extends State<RegComWidget> {
                           builder: (alertDialogContext) {
                             return WebViewAware(
                               child: AlertDialog(
-                                title: const Text('خطا'),
-                                content: const Text(
-                                    'شريكنا العزيز، يرجى منك تعبئة جميع الحقول المطلوبة لكي تتمكن من إرسال الطلب بنجاح.'),
+                                title: Text('ui_text_b6f51cadc4'.tr()),
+                                content: Text('ui_text_095479cd38'.tr()),
                                 actions: [
                                   TextButton(
                                     onPressed: () =>
                                         Navigator.pop(alertDialogContext),
-                                    child: const Text('موافق'),
+                                    child: Text('ui_text_9072549574'.tr()),
                                   ),
                                 ],
                               ),
@@ -1328,19 +1338,18 @@ class _RegComWidgetState extends State<RegComWidget> {
                             builder: (alertDialogContext) {
                               return WebViewAware(
                                 child: AlertDialog(
-                                  title: const Text('إلغاء الطلب'),
-                                  content: const Text(
-                                      'هل أنت متأكد من إلغاء الطلب ؟'),
+                                  title: Text('ui_text_b4bbf18b10'.tr()),
+                                  content: Text('ui_text_cf4d76accb'.tr()),
                                   actions: [
                                     TextButton(
                                       onPressed: () => Navigator.pop(
                                           alertDialogContext, false),
-                                      child: const Text('لا'),
+                                      child: Text('ui_text_5c528d9fa3'.tr()),
                                     ),
                                     TextButton(
                                       onPressed: () => Navigator.pop(
                                           alertDialogContext, true),
-                                      child: const Text('نعم'),
+                                      child: Text('ui_text_d045bef8e5'.tr()),
                                     ),
                                   ],
                                 ),

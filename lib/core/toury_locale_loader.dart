@@ -59,4 +59,15 @@ class TouryCachedAssetLoader extends AssetLoader {
     _cache[key] = decoded;
     return decoded;
   }
+
+  /// Sync lookup after [preloadAll]. Returns null if missing.
+  static String? translate(String easyKey, Locale locale) {
+    final file = assetPath('assets/langs', locale);
+    final map = _cache[file];
+    if (map == null) return null;
+    final value = map[easyKey];
+    if (value == null) return null;
+    final text = value.toString().trim();
+    return text.isEmpty ? null : text;
+  }
 }

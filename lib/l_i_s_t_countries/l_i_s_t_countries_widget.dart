@@ -2,9 +2,12 @@ import 'package:ara_oatan_app/flutter_flow/flutter_flow_icon_button.dart';
 import 'dart:async';
 
 import '/backend/backend.dart';
+import '/core/toury_geo_content_i18n.dart';
+import '/core/toury_location_service.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/index.dart';
+import '/app_state.dart';
 import 'package:styled_divider/styled_divider.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
@@ -228,11 +231,45 @@ class _LISTCountriesWidgetState extends State<LISTCountriesWidget> {
                                 hoverColor: Colors.transparent,
                                 highlightColor: Colors.transparent,
                                 onTap: () async {
-                                  FFAppState().dolh =
-                                      columnCountriesRecord.reference;
-                                  FFAppState().naimdolh =
-                                      columnCountriesRecord.naim;
-                                  unawaited(TouryLocationService.refreshCache());
+                                  FFAppState().update(() {
+                                    FFAppState().dolh =
+                                        columnCountriesRecord.reference;
+                                    FFAppState().naimdolh =
+                                        touryCountryDisplayName(
+                                      context,
+                                      columnCountriesRecord,
+                                    );
+                                    FFAppState().imgDolh =
+                                        columnCountriesRecord.img;
+                                    FFAppState().VatDolh =
+                                        columnCountriesRecord.vat;
+                                    FFAppState().isVat =
+                                        columnCountriesRecord.isvat;
+                                    FFAppState().RMZCurrency =
+                                        columnCountriesRecord.currencySymbol;
+                                    // Reset geo + booking state for the new country.
+                                    FFAppState().villa = null;
+                                    FFAppState().villnow = null;
+                                    FFAppState().vil = null;
+                                    FFAppState().villtextnow = '';
+                                    FFAppState().naimvillatext = '';
+                                    FFAppState().mdenh = null;
+                                    FFAppState().addcart = 0;
+                                    FFAppState().cartmkss = [];
+                                    FFAppState().cartPriceSummary = [];
+                                    FFAppState().saatcar = 0;
+                                    FFAppState().addhors = 0;
+                                    FFAppState().totalsaat = 0;
+                                    FFAppState().totalsaatandcar = 0;
+                                    FFAppState().srtypecar = 0;
+                                    FFAppState().typecarRev = null;
+                                    FFAppState().tebycar = '';
+                                    FFAppState().notcar = '';
+                                    FFAppState().payth = '';
+                                    FFAppState().mkanuserorder = null;
+                                  });
+                                  unawaited(
+                                      TouryLocationService.refreshCache());
                                   safeSetState(() {});
 
                                   context.pushNamed(
@@ -243,7 +280,10 @@ class _LISTCountriesWidgetState extends State<LISTCountriesWidget> {
                                         ParamType.DocumentReference,
                                       ),
                                       'naim': serializeParam(
-                                        columnCountriesRecord.naim,
+                                        touryCountryDisplayName(
+                                          context,
+                                          columnCountriesRecord,
+                                        ),
                                         ParamType.String,
                                       ),
                                       'osfdolh': serializeParam(
@@ -282,7 +322,10 @@ class _LISTCountriesWidgetState extends State<LISTCountriesWidget> {
                                           padding: const EdgeInsetsDirectional
                                               .fromSTEB(16.0, 8.0, 0.0, 0.0),
                                           child: Text(
-                                            columnCountriesRecord.naim,
+                                            touryCountryDisplayName(
+                                              context,
+                                              columnCountriesRecord,
+                                            ),
                                             style: FlutterFlowTheme.of(context)
                                                 .headlineSmall
                                                 .override(

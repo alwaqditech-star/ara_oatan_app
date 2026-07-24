@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 abstract final class TouryPaymentKeys {
   static const unset = 'TOURY_PAY_UNSET';
   static const cash = 'TOURY_PAY_CASH';
+  static const online = 'TOURY_PAY_NGENIUS';
 
   static const legacyUnset = 'حدد طريقة الدفع';
   static const legacyCash = 'نقدآ';
@@ -32,5 +33,8 @@ String touryPaymentDisplayLabel(String payth) {
   if (touryIsCashPaymentValue(payth)) {
     return 'ux_cash_payment'.tr();
   }
-  return payth;
+  if (payth == TouryPaymentKeys.online) {
+    return 'ux_card_payment_network'.tr();
+  }
+  return 'ux_choose_payment_method'.tr();
 }

@@ -1,22 +1,29 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:ara_oatan_app/components/mmaapp_model.dart';
 import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:provider/provider.dart';
 import '/core/toury_location_service.dart';
+import '/core/toury_polyline.dart';
+import '/core/toury_route_metrics.dart';
+import '/core/toury_distance_format.dart';
 import '/flutter_flow/flutter_flow_google_map.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:google_maps_flutter/google_maps_flutter.dart' as maps;
+import 'package:intl/intl.dart';
 
 class MmaappWidget extends StatefulWidget {
-    final Function(double, double)? onCalculationComplete;
+  final Function(double, double)? onCalculationComplete;
 
-  const MmaappWidget({super.key, this.onCalculationComplete,});
+  const MmaappWidget({
+    super.key,
+    this.onCalculationComplete,
+  });
 
   @override
   State<MmaappWidget> createState() => _MmaappWidgetState();
@@ -30,7 +37,7 @@ class _MmaappWidgetState extends State<MmaappWidget> {
   double totalTimeMinutes = 0;
   bool isLoading = true;
   String? errorMessage;
-  
+
   // For Google Maps markers and polylines
   Set<maps.Marker> markers = {};
   Set<maps.Polyline> polylines = {};
@@ -53,7 +60,7 @@ class _MmaappWidgetState extends State<MmaappWidget> {
     });
   }
 
-   /// 🗺️ Get driving distance and time from OSRM API
+  /// 🗺️ Get driving distance and time from OSRM API
   Future<void> _calculateRouteWithOSRM() async {
     if (currentUserLocationValue == null || FFAppState().cartmkss.isEmpty) {
       safeSetState(() {
@@ -63,17 +70,20 @@ class _MmaappWidgetState extends State<MmaappWidget> {
     }
 
     try {
-      // Get all destination points
-      final destinations = FFAppState()
-          .cartmkss
-          .map((e) => e.loceshn)
-          .withoutNulls
-          .toList();
-
-      if (destinations.isEmpty) {
-        safeSetState(() => isLoading = false);
+      final validation = touryValidateRoutePoints(
+        origin: currentUserLocationValue,
+        destinations: FFAppState().cartmkss.map((e) => e.loceshn),
+        selectedAreaCenter: FFAppState().latlngvill,
+      );
+      if (!validation.canRoute) {
+        safeSetState(() {
+          isLoading = false;
+          errorMessage =
+              (validation.errorKey ?? 'map_no_valid_destinations').tr();
+        });
         return;
       }
+      final destinations = validation.points.skip(1).toList();
 
       // Build coordinates string for OSRM: "lon,lat;lon,lat;..."
       final coordinates = [
@@ -82,9 +92,10 @@ class _MmaappWidgetState extends State<MmaappWidget> {
       ].join(';');
 
       // OSRM API URL with waypoints optimization
-      String url = 'http://router.project-osrm.org/route/v1/driving/$coordinates?'
+      String url =
+          'https://router.project-osrm.org/route/v1/driving/$coordinates?'
           'overview=full&' // Get full polyline
-          'geometries=polyline6&' // Get encoded polyline
+          'geometries=polyline&' // precision-5 encoded polyline
           'steps=false&' // Don't need step-by-step instructions
           'annotations=true&' // Get distance and duration annotations
           'alternatives=false'; // Don't need alternative routes
@@ -100,60 +111,76 @@ class _MmaappWidgetState extends State<MmaappWidget> {
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        
+
         if (data['code'] == 'Ok') {
           final route = data['routes'][0];
-          
-          // Get total distance in meters
-          final distanceMeters = route['distance'] as double;
-          totalDistanceKm = distanceMeters / 1000;
-          
+
+          // Get total distance in meters → store as kilometers
+          final distanceMeters = TouryPolyline.asDouble(route['distance']);
+          totalDistanceKm = touryMetersToKm(distanceMeters);
+
           // Get total duration in seconds
-          final durationSeconds = route['duration'] as double;
+          final durationSeconds = TouryPolyline.asDouble(route['duration']);
+          if (!touryRoadMetricsArePlausible(
+            distanceKm: totalDistanceKm,
+            durationSeconds: durationSeconds,
+            points: validation.points,
+          )) {
+            _calculateStraightLineDistance(validation);
+            return;
+          }
           totalTimeMinutes = durationSeconds / 60;
-          
+
           // Store in FFAppState for use in other widgets
           FFAppState().update(() {
             FFAppState().osrmTotalTime = totalTimeMinutes;
             FFAppState().osrmTotalDistance = totalDistanceKm;
             FFAppState().osrmCalculationTime = DateTime.now();
           });
-                widget.onCalculationComplete?.call(totalTimeMinutes, totalDistanceKm);
+          widget.onCalculationComplete?.call(totalTimeMinutes, totalDistanceKm);
 
           // Get polyline for map route
           final geometry = route['geometry'];
           final polylinePoints = _decodePolyline(geometry);
-          
+
           // Create markers
           _createMarkers(destinations);
-          
+
           // Create polyline
           _createPolyline(polylinePoints);
-          
+
           safeSetState(() {
             isLoading = false;
-            errorMessage = null;
+            errorMessage = validation.rejectedCount == 0
+                ? null
+                : 'map_invalid_destinations'.tr(
+                    namedArgs: {'count': '${validation.rejectedCount}'},
+                  );
           });
-          
         } else {
           // Fallback to straight-line calculation
-          _calculateStraightLineDistance();
+          _calculateStraightLineDistance(validation);
         }
       } else {
         // Fallback to straight-line calculation
-        _calculateStraightLineDistance();
+        _calculateStraightLineDistance(validation);
       }
     } catch (e) {
       print('Error fetching OSRM route: $e');
       // Fallback to straight-line calculation
-      _calculateStraightLineDistance();
+      final validation = touryValidateRoutePoints(
+        origin: currentUserLocationValue,
+        destinations: FFAppState().cartmkss.map((e) => e.loceshn),
+        selectedAreaCenter: FFAppState().latlngvill,
+      );
+      _calculateStraightLineDistance(validation);
     }
   }
 
   /// 📏 Create markers for the map
   void _createMarkers(List<LatLng> destinations) {
     markers.clear();
-    
+
     // Add start marker
     markers.add(
       maps.Marker(
@@ -162,11 +189,12 @@ class _MmaappWidgetState extends State<MmaappWidget> {
           currentUserLocationValue!.latitude,
           currentUserLocationValue!.longitude,
         ),
-        icon: maps.BitmapDescriptor.defaultMarkerWithHue(maps.BitmapDescriptor.hueGreen),
+        icon: maps.BitmapDescriptor.defaultMarkerWithHue(
+            maps.BitmapDescriptor.hueGreen),
         infoWindow: maps.InfoWindow(title: 'map_your_location'.tr()),
       ),
     );
-    
+
     // Add destination markers
     for (int i = 0; i < destinations.length; i++) {
       final dest = destinations[i];
@@ -174,7 +202,8 @@ class _MmaappWidgetState extends State<MmaappWidget> {
         maps.Marker(
           markerId: maps.MarkerId('dest_$i'),
           position: maps.LatLng(dest.latitude, dest.longitude),
-          icon: maps.BitmapDescriptor.defaultMarkerWithHue(maps.BitmapDescriptor.hueRed),
+          icon: maps.BitmapDescriptor.defaultMarkerWithHue(
+              maps.BitmapDescriptor.hueRed),
           infoWindow: maps.InfoWindow(
             title: 'map_destination_n'.tr(namedArgs: {'n': '${i + 1}'}),
           ),
@@ -186,12 +215,12 @@ class _MmaappWidgetState extends State<MmaappWidget> {
   /// 🛣️ Create polyline for the route
   void _createPolyline(List<maps.LatLng> points) {
     polylines.clear();
-    
+
     polylines.add(
       maps.Polyline(
         polylineId: maps.PolylineId('route'),
         points: points,
-        color: Colors.blue,
+        color: const Color(0xFF00897B),
         width: 4,
         startCap: maps.Cap.roundCap,
         endCap: maps.Cap.roundCap,
@@ -202,93 +231,54 @@ class _MmaappWidgetState extends State<MmaappWidget> {
 
   /// 🔤 Decode polyline string to LatLng points
   List<maps.LatLng> _decodePolyline(String encoded) {
-    List<maps.LatLng> points = [];
-    int index = 0, len = encoded.length;
-    int lat = 0, lng = 0;
-    
-    while (index < len) {
-      int b, shift = 0, result = 0;
-      do {
-        b = encoded.codeUnitAt(index++) - 63;
-        result |= (b & 0x1f) << shift;
-        shift += 5;
-      } while (b >= 0x20);
-      int dlat = ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
-      lat += dlat;
-      
-      shift = 0;
-      result = 0;
-      do {
-        b = encoded.codeUnitAt(index++) - 63;
-        result |= (b & 0x1f) << shift;
-        shift += 5;
-      } while (b >= 0x20);
-      int dlng = ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
-      lng += dlng;
-      
-      points.add(maps.LatLng(lat / 1E5, lng / 1E5));
-    }
-    return points;
-  }
-/// 📏 Fallback: Straight-line distance calculation
-  void _calculateStraightLineDistance() {
-    if (currentUserLocationValue == null) return;
-
-    final destinations = FFAppState()
-        .cartmkss
-        .map((e) => e.loceshn)
-        .withoutNulls
+    return TouryPolyline.decode(encoded, precision: 5)
+        .map((p) => maps.LatLng(p.latitude, p.longitude))
         .toList();
+  }
 
-    totalDistanceKm = 0;
-    totalTimeMinutes = 0;
-    
+  /// 📏 Fallback: Straight-line distance calculation
+  void _calculateStraightLineDistance([TouryRouteValidation? prepared]) {
+    final validation = prepared ??
+        touryValidateRoutePoints(
+          origin: currentUserLocationValue,
+          destinations: FFAppState().cartmkss.map((e) => e.loceshn),
+          selectedAreaCenter: FFAppState().latlngvill,
+        );
+    if (!validation.canRoute) {
+      safeSetState(() {
+        isLoading = false;
+        errorMessage =
+            (validation.errorKey ?? 'map_no_valid_destinations').tr();
+      });
+      return;
+    }
+    final destinations = validation.points.skip(1).toList();
+    final estimate = touryEstimateRoute(validation.points);
+    totalDistanceKm = estimate.distanceKm;
+    totalTimeMinutes = estimate.durationHours * 60;
+
     // Create markers for fallback too
     _createMarkers(destinations);
 
-    LatLng? lastPoint = currentUserLocationValue;
-    
-    for (final dest in destinations) {
-      final distance = Geolocator.distanceBetween(
-        lastPoint!.latitude,
-        lastPoint.longitude,
-        dest.latitude,
-        dest.longitude,
-      );
-      
-      totalDistanceKm += distance / 1000;
-      
-      // More realistic time estimation based on road conditions
-      double estimatedSpeed = 40; // km/h - conservative city driving
-      
-      // If distance between points is large, assume highway
-      if (distance > 10000) { // More than 10km
-        estimatedSpeed = 80;
-      }
-      
-      final estimatedTimeHours = (distance / 1000) / estimatedSpeed;
-      totalTimeMinutes += estimatedTimeHours * 60;
-      
-      lastPoint = dest;
-    }
-    
-    // Add buffer time for traffic, stops, etc.
-    totalTimeMinutes *= 1.3; // 30% buffer
-    
     // Store fallback calculation in FFAppState too
     FFAppState().update(() {
       FFAppState().osrmTotalTime = totalTimeMinutes;
       FFAppState().osrmTotalDistance = totalDistanceKm;
       FFAppState().osrmCalculationTime = DateTime.now();
     });
-    
+
     safeSetState(() {
       isLoading = false;
-      errorMessage = 'map_route_fallback'.tr();
+      errorMessage = validation.rejectedCount == 0
+          ? 'map_route_fallback'.tr()
+          : 'map_invalid_destinations'.tr(
+              namedArgs: {'count': '${validation.rejectedCount}'},
+            );
     });
   }
+
   /// 🔄 Retry calculation
-/// 🔄 Retry calculation
+  /// 🔄 Retry calculation
   Future<void> _retryCalculation() async {
     safeSetState(() {
       isLoading = true;
@@ -296,6 +286,7 @@ class _MmaappWidgetState extends State<MmaappWidget> {
     });
     await _calculateRouteWithOSRM();
   }
+
   @override
   void dispose() {
     _model.maybeDispose();
@@ -338,7 +329,7 @@ class _MmaappWidgetState extends State<MmaappWidget> {
               // Using GoogleMap directly instead of FlutterFlowGoogleMap
               // since we need custom markers and polylines
               _buildGoogleMap(),
-              
+
               // Loading overlay
               if (isLoading)
                 Container(
@@ -397,12 +388,13 @@ class _MmaappWidgetState extends State<MmaappWidget> {
                     decoration: BoxDecoration(
                       color: Colors.orange[50],
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(  color: Colors.orange[800] ?? Colors.orange,
-),
+                      border: Border.all(
+                        color: Colors.orange[800] ?? Colors.orange,
+                      ),
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.warning_amber_rounded, 
+                        Icon(Icons.warning_amber_rounded,
                             size: 20, color: Colors.orange[800]),
                         SizedBox(width: 8),
                         Expanded(
@@ -422,7 +414,7 @@ class _MmaappWidgetState extends State<MmaappWidget> {
                       ],
                     ),
                   ),
-                
+
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -432,7 +424,7 @@ class _MmaappWidgetState extends State<MmaappWidget> {
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.landscape, 
+                              Icon(Icons.landscape,
                                   size: 20, color: Colors.blue),
                               SizedBox(width: 8),
                               Text(
@@ -445,7 +437,7 @@ class _MmaappWidgetState extends State<MmaappWidget> {
                           ),
                           SizedBox(height: 4),
                           Text(
-                            '${totalDistanceKm.toStringAsFixed(1)} كم',
+                            '${_formatNumber(totalDistanceKm, digits: 1)} ${'unit_km'.tr()}',
                             style: FlutterFlowTheme.of(context)
                                 .headlineSmall
                                 .copyWith(
@@ -454,7 +446,7 @@ class _MmaappWidgetState extends State<MmaappWidget> {
                                 ),
                           ),
                           Text(
-                            '(${(totalDistanceKm * 1000).round()} متر)',
+                            '(${_formatNumber((totalDistanceKm * 1000).round())} ${'unit_meter'.tr()})',
                             style: TextStyle(
                               fontSize: 12,
                               color: Colors.grey[600],
@@ -463,20 +455,18 @@ class _MmaappWidgetState extends State<MmaappWidget> {
                         ],
                       ),
                     ),
-                    
                     Container(
                       width: 1,
                       height: 60,
                       color: Colors.grey[300],
                     ),
-                    
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.access_time, 
+                              Icon(Icons.access_time,
                                   size: 20, color: Colors.green),
                               SizedBox(width: 8),
                               Text(
@@ -498,7 +488,7 @@ class _MmaappWidgetState extends State<MmaappWidget> {
                                 ),
                           ),
                           Text(
-                            '(${totalTimeMinutes.round()} دقيقة)',
+                            '(${_formatNumber(totalTimeMinutes.round())} ${'unit_minute'.tr()})',
                             style: TextStyle(
                               fontSize: 12,
                               color: Colors.grey[600],
@@ -509,9 +499,9 @@ class _MmaappWidgetState extends State<MmaappWidget> {
                     ),
                   ],
                 ),
-                
+
                 SizedBox(height: 16),
-                
+
                 // Route statistics
                 Container(
                   padding: EdgeInsets.all(12),
@@ -532,7 +522,7 @@ class _MmaappWidgetState extends State<MmaappWidget> {
                         icon: Icons.speed,
                         label: 'map_avg_speed'.tr(),
                         value: totalTimeMinutes > 0
-                            ? '${(totalDistanceKm / (totalTimeMinutes / 60)).round()} كم/س'
+                            ? '${_formatNumber((totalDistanceKm / (totalTimeMinutes / 60)).round())} ${'unit_kmh'.tr()}'
                             : '--',
                         color: Colors.orange,
                       ),
@@ -542,7 +532,8 @@ class _MmaappWidgetState extends State<MmaappWidget> {
                         value: errorMessage == null
                             ? 'map_calc_accurate'.tr()
                             : 'map_calc_approximate'.tr(),
-                        color: errorMessage == null ? Colors.green : Colors.orange,
+                        color:
+                            errorMessage == null ? Colors.green : Colors.orange,
                       ),
                     ],
                   ),
@@ -589,10 +580,10 @@ class _MmaappWidgetState extends State<MmaappWidget> {
   /// 🗺️ Fit map to show all markers
   Future<void> _fitMapToMarkers() async {
     if (markers.isEmpty) return;
-    
+
     final bounds = _calculateBounds();
     final cameraUpdate = maps.CameraUpdate.newLatLngBounds(bounds, 50);
-    
+
     try {
       await _model.mapController?.animateCamera(cameraUpdate);
     } catch (e) {
@@ -609,22 +600,22 @@ class _MmaappWidgetState extends State<MmaappWidget> {
         northeast: maps.LatLng(0, 0),
       );
     }
-    
+
     double minLat = double.infinity;
     double maxLat = -double.infinity;
     double minLng = double.infinity;
     double maxLng = -double.infinity;
-    
+
     for (var marker in markers) {
       final lat = marker.position.latitude;
       final lng = marker.position.longitude;
-      
+
       minLat = min(minLat, lat);
       maxLat = max(maxLat, lat);
       minLng = min(minLng, lng);
       maxLng = max(maxLng, lng);
     }
-    
+
     // Add a little padding
     final padding = 0.01;
     return maps.LatLngBounds(
@@ -636,16 +627,28 @@ class _MmaappWidgetState extends State<MmaappWidget> {
   /// ⏱️ Format duration to readable string
   String _formatDuration(double minutes) {
     if (minutes < 60) {
-      return '${minutes.round()} دقيقة';
+      return '${_formatNumber(minutes.round())} ${'unit_minute'.tr()}';
     } else {
       int hours = (minutes / 60).floor();
       int remainingMinutes = (minutes % 60).round();
       if (remainingMinutes == 0) {
-        return '$hours ساعة';
+        return '${_formatNumber(hours)} ${'unit_hour'.tr()}';
       } else {
-        return '$hours ساعة و $remainingMinutes دقيقة';
+        return 'duration_hours_minutes'.tr(namedArgs: {
+          'hours': _formatNumber(hours),
+          'minutes': _formatNumber(remainingMinutes),
+        });
       }
     }
+  }
+
+  String _formatNumber(num value, {int? digits}) {
+    final formatter = NumberFormat.decimalPattern(context.locale.toString());
+    if (digits != null) {
+      formatter.minimumFractionDigits = digits;
+      formatter.maximumFractionDigits = digits;
+    }
+    return formatter.format(value);
   }
 
   /// 📊 Build stat item widget

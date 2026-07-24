@@ -154,6 +154,9 @@ abstract final class TouryDialogs {
               Expanded(
                 child: Text(
                   message,
+                  softWrap: true,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontFamily: 'cairo',
                     color: Colors.white,

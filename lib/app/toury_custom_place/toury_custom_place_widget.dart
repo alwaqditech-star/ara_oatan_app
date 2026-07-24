@@ -37,7 +37,7 @@ class _TouryCustomPlaceWidgetState extends State<TouryCustomPlaceWidget> {
   late TouryCustomPlaceModel _model;
   bool _locating = false;
 
-  static const _defaultCenter = LatLng(24.7136, 46.6753);
+  static const _defaultCenter = TouryMapsConfig.mapShellCenter;
 
   @override
   void initState() {

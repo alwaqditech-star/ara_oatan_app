@@ -15,8 +15,10 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:map_launcher/map_launcher.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../core/toury_dialogs.dart';
+import '../core/toury_location_service.dart';
 import '../main.dart';
 import 'internationalization.dart';
 
@@ -550,6 +552,25 @@ Future<void> setAppLanguage(BuildContext context, String language) async {
   await context.setLocale(locale);
   await FFLocalizations.storeLocale(language);
   MyApp.of(context).setLocale(language);
+
+  // Refresh geo display labels to match the new UI language (refs stay stable).
+  try {
+    await TouryLocationService.refreshStoredGeoLabels();
+  } catch (error) {
+    debugPrint('Could not refresh geo labels: $error');
+  }
+
+  final user = FirebaseAuth.instance.currentUser;
+  if (user != null) {
+    try {
+      await FirebaseFirestore.instance.collection('user').doc(user.uid).set(
+        {'preferred_locale': language.replaceAll('_', '-')},
+        SetOptions(merge: true),
+      );
+    } catch (error) {
+      debugPrint('Could not save preferred locale: $error');
+    }
+  }
 }
 
 void setDarkModeSetting(BuildContext context, ThemeMode themeMode) =>

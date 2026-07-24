@@ -5,10 +5,19 @@ import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '/auth/firebase_auth/google_auth.dart';
+import '/backend/backend.dart';
 import '/core/app_design_system.dart';
 import '/core/toury_google_auth_errors.dart';
 import '/core/toury_image.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
+
+/// Whether Google quick sign-in is enabled (Settings/islogenGoogle).
+bool touryIsGoogleSignInEnabled(SettingsRecord? settings) {
+  if (settings == null) return true;
+  final raw = settings.snapshotData['islogenGoogle'];
+  if (raw == null) return true;
+  return raw == true;
+}
 
 /// يعرض ورقة اختيار حساب Google ثم يُرجع بيانات الاعتماد لـ Firebase.
 Future<UserCredential?> touryPickGoogleAccountAndSignIn(
@@ -17,6 +26,25 @@ Future<UserCredential?> touryPickGoogleAccountAndSignIn(
   if (kIsWeb) {
     return googleSignInWithAccount(forceAccountPicker: true);
   }
+
+  // Quick path: one-tap when a Google account is already on this device.
+  // If silent auth fails (common SHA/config issues), fall through to picker.
+  try {
+    final silent = await touryGoogleSignIn.signInSilently();
+    if (silent != null) {
+      try {
+        final credential = await firebaseSignInWithGoogleAccount(silent);
+        if (credential != null) return credential;
+      } catch (e) {
+        debugPrint('touryPickGoogleAccountAndSignIn silent firebase: $e');
+        if (touryGoogleAuthWasCancelled(e)) return null;
+      }
+    }
+  } catch (e) {
+    debugPrint('touryPickGoogleAccountAndSignIn silent: $e');
+  }
+
+  if (!context.mounted) return null;
 
   final account = await showModalBottomSheet<GoogleSignInAccount>(
     context: context,
@@ -30,6 +58,27 @@ Future<UserCredential?> touryPickGoogleAccountAndSignIn(
   }
 
   return firebaseSignInWithGoogleAccount(account);
+}
+
+/// Google sign-in button gated by Settings/islogenGoogle (on by default).
+Widget touryGoogleSignInButtonFromSettings({
+  required BuildContext context,
+  required SettingsRecord? settings,
+  required bool loading,
+  required VoidCallback onPressed,
+  String? label,
+}) {
+  if (!touryIsGoogleSignInEnabled(settings)) {
+    return const SizedBox.shrink();
+  }
+  return Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(0.0, 12.0, 0.0, 0.0),
+    child: TouryGoogleSignInButton(
+      label: label,
+      loading: loading,
+      onPressed: onPressed,
+    ),
+  );
 }
 
 /// زر تسجيل الدخول عبر Google — تصميم موحّد لشاشة الدخول.
@@ -210,7 +259,7 @@ class _TouryGoogleAccountPickerSheetState
       }
       setState(() {
         _openingPicker = false;
-        _error = touryGoogleAuthErrorMessage(e);
+        _error = touryGoogleAuthErrorMessage(e, context);
       });
     }
   }

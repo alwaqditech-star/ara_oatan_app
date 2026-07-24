@@ -10,7 +10,7 @@ import GoogleMaps
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    GMSServices.provideAPIKey("AIzaSyDRRdjUdG95Z5IjZqdwo5IP4TyFUi5Cufw")
+    GMSServices.provideAPIKey("AIzaSyD5G1uXTPM2DP-5ZkeLQA_7FsFjxNWOIzM")
     GeneratedPluginRegistrant.register(with: self)
     BTAppContextSwitcher.setReturnURLScheme("com.mycompany.araoatanapp2.braintree")
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)

@@ -78,7 +78,7 @@ export '/list3/list3_widget.dart' show List3Widget;
 export '/add_payment_card/add_payment_card_widget.dart'
     show AddPaymentCardWidget;
 export '/webview/webview_widget.dart' show WebviewWidget;
-export '/pay_moyser_o_k/pay_moyser_o_k_widget.dart' show PayMoyserOKWidget;
+export '/payment_confirm/payment_confirm_widget.dart' show PaymentConfirmWidget;
 export '/paymet_hostre/paymet_hostre_widget.dart' show PaymetHostreWidget;
 export '/dashbord/dashbord_widget.dart' show DashbordWidget;
 export '/app/list_vi_copy2/list_vi_copy2_widget.dart' show ListViCopy2Widget;

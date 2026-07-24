@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '/backend/backend.dart';
 import '/backend/schema/enums/enums.dart';
@@ -191,12 +193,30 @@ class FFAppState extends ChangeNotifier {
       _msegAi = prefs.getString('ff_msegAi') ?? _msegAi;
     });
     _safeInit(() {
-      _MyserStartPay = prefs.getBool('ff_MyserStartPay') ?? _MyserStartPay;
+      _paymentOrderId = prefs.getString('ff_paymentOrderId') ?? _paymentOrderId;
+    });
+    _safeInit(() {
+      _paymentIdempotencyKey =
+          prefs.getString('ff_paymentIdempotencyKey') ?? _paymentIdempotencyKey;
+    });
+    _safeInit(() {
+      _paymentInProgress =
+          prefs.getBool('ff_paymentInProgress') ?? _paymentInProgress;
+    });
+    _safeInit(() {
+      final flow = prefs.getString('ff_paymentFlowKind');
+      if (flow != null && flow.isNotEmpty) {
+        _paymentFlowKind = TypeHgz.values.firstWhere(
+          (e) => e.name == flow,
+          orElse: () => TypeHgz.Rhlh,
+        );
+      }
     });
     _safeInit(() {
       _DonePay = prefs.getBool('ff_DonePay') ?? _DonePay;
     });
   }
+
   void update(VoidCallback callback) {
     callback();
     notifyListeners();
@@ -204,85 +224,185 @@ class FFAppState extends ChangeNotifier {
 
   late SharedPreferences prefs;
 
+  /// تأجيل كل كتابات SharedPreferences — الاستجابة الفورية للضغط أولاً.
+  Timer? _persistTimer;
+  bool _persistPending = false;
+
+  void _schedulePersist() {
+    _persistPending = true;
+    _persistTimer?.cancel();
+    _persistTimer =
+        Timer(const Duration(milliseconds: 400), _flushPersistedState);
+  }
+
+  /// توافق مع الاستدعاءات القديمة.
+  void _scheduleCartPersist() => _schedulePersist();
+
+  void _flushPersistedState() {
+    if (!_persistPending) return;
+    _persistPending = false;
+    try {
+      void setRef(String key, DocumentReference? value) {
+        if (value != null) {
+          prefs.setString(key, value.path);
+        } else {
+          prefs.remove(key);
+        }
+      }
+
+      setRef('ff_dolh', _dolh);
+      setRef('ff_mdenh', _mdenh);
+      prefs.setString('ff_naimdolh', _naimdolh);
+      prefs.setString('ff_naimmdenh', _naimmdenh);
+      setRef('ff_vil', _vil);
+      prefs.setDouble('ff_cartsum', _cartsum);
+      prefs.setInt('ff_addcart', _addcart);
+      prefs.setStringList(
+        'ff_cartItems',
+        _cartItems.map((x) => x.serialize()).toList(),
+      );
+      prefs.setStringList('ff_cart', _cart.map((x) => x.path).toList());
+      prefs.setString('ff_tmaddrhlh', _tmaddrhlh.serialize());
+      setRef('ff_villa', _villa);
+      prefs.setString('ff_naimvillatext', _naimvillatext);
+      prefs.setString('ff_tebycar', _tebycar);
+      if (_mapNEW != null) {
+        prefs.setString('ff_mapNEW', _mapNEW!.serialize());
+      } else {
+        prefs.remove('ff_mapNEW');
+      }
+      setRef('ff_autostate', _autostate);
+      setRef('ff_typecarRev', _typecarRev);
+      prefs.setString('ff_IMGVILL', _IMGVILL);
+      prefs.setStringList(
+        'ff_cartmkss',
+        _cartmkss.map((x) => x.serialize()).toList(),
+      );
+      if (_latlngvill != null) {
+        prefs.setString('ff_latlngvill', _latlngvill!.serialize());
+      } else {
+        prefs.remove('ff_latlngvill');
+      }
+      prefs.setBool('ff_ismapview', _ismapview);
+      prefs.setInt('ff_srtypecar', _srtypecar);
+      prefs.setInt('ff_totalsaatandcar', _totalsaatandcar);
+      prefs.setBool('ff_isbas', _isbas);
+      prefs.setString('ff_notcar', _notcar);
+      prefs.setInt('ff_saatcar', _saatcar);
+      prefs.setBool('ff_nodelet', _nodelet);
+      setRef('ff_villnow', _villnow);
+      prefs.setString('ff_villtextnow', _villtextnow);
+      prefs.setInt('ff_addhors', _addhors);
+      prefs.setInt('ff_onsaahcar', _onsaahcar);
+      prefs.setInt('ff_totalsaat', _totalsaat);
+      setRef('ff_adressSelection', _adressSelection);
+      prefs.setString('ff_adressNaim', _adressNaim);
+      if (_mkanuserorder != null) {
+        prefs.setString('ff_mkanuserorder', _mkanuserorder!.serialize());
+      } else {
+        prefs.remove('ff_mkanuserorder');
+      }
+      prefs.setInt('ff_akridorder', _akridorder);
+      prefs.setInt('ff_akridorder2', _akridorder2);
+      if (_dataSchedule != null) {
+        prefs.setInt('ff_dataSchedule', _dataSchedule!.millisecondsSinceEpoch);
+      } else {
+        prefs.remove('ff_dataSchedule');
+      }
+      prefs.setString('ff_taimSchedule', _taimSchedule);
+      prefs.setString('ff_fulltextSchedule', _fulltextSchedule);
+      prefs.setString('ff_payth', _payth);
+      prefs.setBool('ff_darkmode', _darkmode);
+      prefs.setString('ff_msegAi', _msegAi);
+      if (_paymentOrderId.isNotEmpty) {
+        prefs.setString('ff_paymentOrderId', _paymentOrderId);
+      } else {
+        prefs.remove('ff_paymentOrderId');
+      }
+      if (_paymentIdempotencyKey.isNotEmpty) {
+        prefs.setString('ff_paymentIdempotencyKey', _paymentIdempotencyKey);
+      } else {
+        prefs.remove('ff_paymentIdempotencyKey');
+      }
+      prefs.setBool('ff_paymentInProgress', _paymentInProgress);
+      prefs.setBool('ff_DonePay', _DonePay);
+      if (_paymentFlowKind != null) {
+        prefs.setString('ff_paymentFlowKind', _paymentFlowKind!.name);
+      } else {
+        prefs.remove('ff_paymentFlowKind');
+      }
+    } catch (_) {}
+  }
+
   DocumentReference? _dolh;
   DocumentReference? get dolh => _dolh;
   set dolh(DocumentReference? value) {
     _dolh = value;
-    value != null
-        ? prefs.setString('ff_dolh', value.path)
-        : prefs.remove('ff_dolh');
+    _schedulePersist();
   }
 
   DocumentReference? _mdenh;
   DocumentReference? get mdenh => _mdenh;
   set mdenh(DocumentReference? value) {
     _mdenh = value;
-    value != null
-        ? prefs.setString('ff_mdenh', value.path)
-        : prefs.remove('ff_mdenh');
+    _schedulePersist();
   }
 
   String _naimdolh = '';
   String get naimdolh => _naimdolh;
   set naimdolh(String value) {
     _naimdolh = value;
-    prefs.setString('ff_naimdolh', value);
+    _schedulePersist();
   }
 
   String _naimmdenh = '';
   String get naimmdenh => _naimmdenh;
   set naimmdenh(String value) {
     _naimmdenh = value;
-    prefs.setString('ff_naimmdenh', value);
+    _schedulePersist();
   }
 
   DocumentReference? _vil;
   DocumentReference? get vil => _vil;
   set vil(DocumentReference? value) {
     _vil = value;
-    value != null
-        ? prefs.setString('ff_vil', value.path)
-        : prefs.remove('ff_vil');
+    _schedulePersist();
   }
 
   double _cartsum = 0.0;
   double get cartsum => _cartsum;
   set cartsum(double value) {
     _cartsum = value;
-    prefs.setDouble('ff_cartsum', value);
+    _schedulePersist();
   }
 
   int _addcart = 0;
   int get addcart => _addcart;
   set addcart(int value) {
     _addcart = value;
-    prefs.setInt('ff_addcart', value);
+    _scheduleCartPersist();
   }
 
   List<CartItemStruct> _cartItems = [];
   List<CartItemStruct> get cartItems => _cartItems;
   set cartItems(List<CartItemStruct> value) {
     _cartItems = value;
-    prefs.setStringList(
-        'ff_cartItems', value.map((x) => x.serialize()).toList());
+    _schedulePersist();
   }
 
   void addToCartItems(CartItemStruct value) {
     cartItems.add(value);
-    prefs.setStringList(
-        'ff_cartItems', _cartItems.map((x) => x.serialize()).toList());
+    _schedulePersist();
   }
 
   void removeFromCartItems(CartItemStruct value) {
     cartItems.remove(value);
-    prefs.setStringList(
-        'ff_cartItems', _cartItems.map((x) => x.serialize()).toList());
+    _schedulePersist();
   }
 
   void removeAtIndexFromCartItems(int index) {
     cartItems.removeAt(index);
-    prefs.setStringList(
-        'ff_cartItems', _cartItems.map((x) => x.serialize()).toList());
+    _schedulePersist();
   }
 
   void updateCartItemsAtIndex(
@@ -290,14 +410,12 @@ class FFAppState extends ChangeNotifier {
     CartItemStruct Function(CartItemStruct) updateFn,
   ) {
     cartItems[index] = updateFn(_cartItems[index]);
-    prefs.setStringList(
-        'ff_cartItems', _cartItems.map((x) => x.serialize()).toList());
+    _schedulePersist();
   }
 
   void insertAtIndexInCartItems(int index, CartItemStruct value) {
     cartItems.insert(index, value);
-    prefs.setStringList(
-        'ff_cartItems', _cartItems.map((x) => x.serialize()).toList());
+    _schedulePersist();
   }
 
   List<double> _cartPriceSummary = [];
@@ -333,22 +451,22 @@ class FFAppState extends ChangeNotifier {
   List<DocumentReference> get cart => _cart;
   set cart(List<DocumentReference> value) {
     _cart = value;
-    prefs.setStringList('ff_cart', value.map((x) => x.path).toList());
+    _schedulePersist();
   }
 
   void addToCart(DocumentReference value) {
     cart.add(value);
-    prefs.setStringList('ff_cart', _cart.map((x) => x.path).toList());
+    _schedulePersist();
   }
 
   void removeFromCart(DocumentReference value) {
     cart.remove(value);
-    prefs.setStringList('ff_cart', _cart.map((x) => x.path).toList());
+    _schedulePersist();
   }
 
   void removeAtIndexFromCart(int index) {
     cart.removeAt(index);
-    prefs.setStringList('ff_cart', _cart.map((x) => x.path).toList());
+    _schedulePersist();
   }
 
   void updateCartAtIndex(
@@ -356,12 +474,12 @@ class FFAppState extends ChangeNotifier {
     DocumentReference Function(DocumentReference) updateFn,
   ) {
     cart[index] = updateFn(_cart[index]);
-    prefs.setStringList('ff_cart', _cart.map((x) => x.path).toList());
+    _schedulePersist();
   }
 
   void insertAtIndexInCart(int index, DocumentReference value) {
     cart.insert(index, value);
-    prefs.setStringList('ff_cart', _cart.map((x) => x.path).toList());
+    _schedulePersist();
   }
 
   bool _tm = false;
@@ -375,95 +493,83 @@ class FFAppState extends ChangeNotifier {
   IsAddRhlhStruct get tmaddrhlh => _tmaddrhlh;
   set tmaddrhlh(IsAddRhlhStruct value) {
     _tmaddrhlh = value;
-    prefs.setString('ff_tmaddrhlh', value.serialize());
+    _schedulePersist();
   }
 
   void updateTmaddrhlhStruct(Function(IsAddRhlhStruct) updateFn) {
     updateFn(_tmaddrhlh);
-    prefs.setString('ff_tmaddrhlh', _tmaddrhlh.serialize());
+    _schedulePersist();
   }
 
   DocumentReference? _villa;
   DocumentReference? get villa => _villa;
   set villa(DocumentReference? value) {
     _villa = value;
-    value != null
-        ? prefs.setString('ff_villa', value.path)
-        : prefs.remove('ff_villa');
+    _schedulePersist();
   }
 
   String _naimvillatext = '';
   String get naimvillatext => _naimvillatext;
   set naimvillatext(String value) {
     _naimvillatext = value;
-    prefs.setString('ff_naimvillatext', value);
+    _schedulePersist();
   }
 
   String _tebycar = '';
   String get tebycar => _tebycar;
   set tebycar(String value) {
     _tebycar = value;
-    prefs.setString('ff_tebycar', value);
+    _schedulePersist();
   }
 
   LatLng? _mapNEW;
   LatLng? get mapNEW => _mapNEW;
   set mapNEW(LatLng? value) {
     _mapNEW = value;
-    value != null
-        ? prefs.setString('ff_mapNEW', value.serialize())
-        : prefs.remove('ff_mapNEW');
+    _schedulePersist();
   }
 
   DocumentReference? _autostate;
   DocumentReference? get autostate => _autostate;
   set autostate(DocumentReference? value) {
     _autostate = value;
-    value != null
-        ? prefs.setString('ff_autostate', value.path)
-        : prefs.remove('ff_autostate');
+    _schedulePersist();
   }
 
   DocumentReference? _typecarRev;
   DocumentReference? get typecarRev => _typecarRev;
   set typecarRev(DocumentReference? value) {
     _typecarRev = value;
-    value != null
-        ? prefs.setString('ff_typecarRev', value.path)
-        : prefs.remove('ff_typecarRev');
+    _schedulePersist();
   }
 
   String _IMGVILL = '';
   String get IMGVILL => _IMGVILL;
   set IMGVILL(String value) {
     _IMGVILL = value;
-    prefs.setString('ff_IMGVILL', value);
+    _schedulePersist();
   }
 
   List<AmaknCostmStruct> _cartmkss = [];
   List<AmaknCostmStruct> get cartmkss => _cartmkss;
   set cartmkss(List<AmaknCostmStruct> value) {
     _cartmkss = value;
-    prefs.setStringList(
-        'ff_cartmkss', value.map((x) => x.serialize()).toList());
+    _scheduleCartPersist();
   }
 
   void addToCartmkss(AmaknCostmStruct value) {
     cartmkss.add(value);
-    prefs.setStringList(
-        'ff_cartmkss', _cartmkss.map((x) => x.serialize()).toList());
+    _scheduleCartPersist();
   }
 
   void removeFromCartmkss(AmaknCostmStruct value) {
     cartmkss.remove(value);
-    prefs.setStringList(
-        'ff_cartmkss', _cartmkss.map((x) => x.serialize()).toList());
+    _scheduleCartPersist();
   }
 
   void removeAtIndexFromCartmkss(int index) {
     cartmkss.removeAt(index);
-    prefs.setStringList(
-        'ff_cartmkss', _cartmkss.map((x) => x.serialize()).toList());
+    _scheduleCartPersist();
   }
 
   void updateCartmkssAtIndex(
@@ -471,171 +577,159 @@ class FFAppState extends ChangeNotifier {
     AmaknCostmStruct Function(AmaknCostmStruct) updateFn,
   ) {
     cartmkss[index] = updateFn(_cartmkss[index]);
-    prefs.setStringList(
-        'ff_cartmkss', _cartmkss.map((x) => x.serialize()).toList());
+    _scheduleCartPersist();
   }
 
   void insertAtIndexInCartmkss(int index, AmaknCostmStruct value) {
     cartmkss.insert(index, value);
-    prefs.setStringList(
-        'ff_cartmkss', _cartmkss.map((x) => x.serialize()).toList());
+    _scheduleCartPersist();
   }
 
   LatLng? _latlngvill;
   LatLng? get latlngvill => _latlngvill;
   set latlngvill(LatLng? value) {
     _latlngvill = value;
-    value != null
-        ? prefs.setString('ff_latlngvill', value.serialize())
-        : prefs.remove('ff_latlngvill');
+    _schedulePersist();
   }
 
   bool _ismapview = false;
   bool get ismapview => _ismapview;
   set ismapview(bool value) {
     _ismapview = value;
-    prefs.setBool('ff_ismapview', value);
+    _schedulePersist();
   }
 
   int _srtypecar = 0;
   int get srtypecar => _srtypecar;
   set srtypecar(int value) {
     _srtypecar = value;
-    prefs.setInt('ff_srtypecar', value);
+    _schedulePersist();
   }
 
   int _totalsaatandcar = 0;
   int get totalsaatandcar => _totalsaatandcar;
   set totalsaatandcar(int value) {
     _totalsaatandcar = value;
-    prefs.setInt('ff_totalsaatandcar', value);
+    _schedulePersist();
   }
 
   bool _isbas = false;
   bool get isbas => _isbas;
   set isbas(bool value) {
     _isbas = value;
-    prefs.setBool('ff_isbas', value);
+    _schedulePersist();
   }
 
   String _notcar = '';
   String get notcar => _notcar;
   set notcar(String value) {
     _notcar = value;
-    prefs.setString('ff_notcar', value);
+    _schedulePersist();
   }
 
   int _saatcar = 0;
   int get saatcar => _saatcar;
   set saatcar(int value) {
     _saatcar = value;
-    prefs.setInt('ff_saatcar', value);
+    _schedulePersist();
   }
 
   bool _nodelet = false;
   bool get nodelet => _nodelet;
   set nodelet(bool value) {
     _nodelet = value;
-    prefs.setBool('ff_nodelet', value);
+    _schedulePersist();
   }
 
   DocumentReference? _villnow;
   DocumentReference? get villnow => _villnow;
   set villnow(DocumentReference? value) {
     _villnow = value;
-    value != null
-        ? prefs.setString('ff_villnow', value.path)
-        : prefs.remove('ff_villnow');
+    _schedulePersist();
   }
 
   String _villtextnow = '';
   String get villtextnow => _villtextnow;
   set villtextnow(String value) {
     _villtextnow = value;
-    prefs.setString('ff_villtextnow', value);
+    _schedulePersist();
   }
 
   int _addhors = 0;
   int get addhors => _addhors;
   set addhors(int value) {
     _addhors = value;
-    prefs.setInt('ff_addhors', value);
+    _schedulePersist();
   }
 
   int _onsaahcar = 0;
   int get onsaahcar => _onsaahcar;
   set onsaahcar(int value) {
     _onsaahcar = value;
-    prefs.setInt('ff_onsaahcar', value);
+    _schedulePersist();
   }
 
   int _totalsaat = 0;
   int get totalsaat => _totalsaat;
   set totalsaat(int value) {
     _totalsaat = value;
-    prefs.setInt('ff_totalsaat', value);
+    _schedulePersist();
   }
 
   DocumentReference? _adressSelection;
   DocumentReference? get adressSelection => _adressSelection;
   set adressSelection(DocumentReference? value) {
     _adressSelection = value;
-    value != null
-        ? prefs.setString('ff_adressSelection', value.path)
-        : prefs.remove('ff_adressSelection');
+    _schedulePersist();
   }
 
   String _adressNaim = '';
   String get adressNaim => _adressNaim;
   set adressNaim(String value) {
     _adressNaim = value;
-    prefs.setString('ff_adressNaim', value);
+    _schedulePersist();
   }
 
   LatLng? _mkanuserorder;
   LatLng? get mkanuserorder => _mkanuserorder;
   set mkanuserorder(LatLng? value) {
     _mkanuserorder = value;
-    value != null
-        ? prefs.setString('ff_mkanuserorder', value.serialize())
-        : prefs.remove('ff_mkanuserorder');
+    _schedulePersist();
   }
 
   int _akridorder = 0;
   int get akridorder => _akridorder;
   set akridorder(int value) {
     _akridorder = value;
-    prefs.setInt('ff_akridorder', value);
+    _schedulePersist();
   }
 
   int _akridorder2 = 0;
   int get akridorder2 => _akridorder2;
   set akridorder2(int value) {
     _akridorder2 = value;
-    prefs.setInt('ff_akridorder2', value);
+    _schedulePersist();
   }
 
   DateTime? _dataSchedule;
   DateTime? get dataSchedule => _dataSchedule;
   set dataSchedule(DateTime? value) {
     _dataSchedule = value;
-    value != null
-        ? prefs.setInt('ff_dataSchedule', value.millisecondsSinceEpoch)
-        : prefs.remove('ff_dataSchedule');
+    _scheduleCartPersist();
   }
 
   String _taimSchedule = '';
   String get taimSchedule => _taimSchedule;
   set taimSchedule(String value) {
     _taimSchedule = value;
-    prefs.setString('ff_taimSchedule', value);
+    _schedulePersist();
   }
 
   String _fulltextSchedule = '';
   String get fulltextSchedule => _fulltextSchedule;
   set fulltextSchedule(String value) {
     _fulltextSchedule = value;
-    prefs.setString('ff_fulltextSchedule', value);
+    _scheduleCartPersist();
   }
 
   /// طريقة الدفع
@@ -643,14 +737,14 @@ class FFAppState extends ChangeNotifier {
   String get payth => _payth;
   set payth(String value) {
     _payth = value;
-    prefs.setString('ff_payth', value);
+    _schedulePersist();
   }
 
   bool _darkmode = false;
   bool get darkmode => _darkmode;
   set darkmode(bool value) {
     _darkmode = value;
-    prefs.setBool('ff_darkmode', value);
+    _schedulePersist();
   }
 
   String _imgDolh = '';
@@ -669,7 +763,7 @@ class FFAppState extends ChangeNotifier {
   String get msegAi => _msegAi;
   set msegAi(String value) {
     _msegAi = value;
-    prefs.setString('ff_msegAi', value);
+    _schedulePersist();
   }
 
   bool _aiRow = false;
@@ -861,6 +955,12 @@ class FFAppState extends ChangeNotifier {
     _DriverGuideState = value;
   }
 
+  String _luggageEstimate = 'none';
+  String get luggageEstimate => _luggageEstimate;
+  set luggageEstimate(String value) {
+    _luggageEstimate = value;
+  }
+
   LatLng? _mapSuggestaNewPlace;
   LatLng? get mapSuggestaNewPlace => _mapSuggestaNewPlace;
   set mapSuggestaNewPlace(LatLng? value) {
@@ -892,14 +992,9 @@ class FFAppState extends ChangeNotifier {
     _fullAdress = value;
   }
 
-  CardDataStruct _CardData = CardDataStruct();
-  CardDataStruct get CardData => _CardData;
-  set CardData(CardDataStruct value) {
-    _CardData = value;
-  }
-
-  void updateCardDataStruct(Function(CardDataStruct) updateFn) {
-    updateFn(_CardData);
+  void clearSensitivePaymentSession() {
+    _ElectronicPayment = false;
+    paymentIdempotencyKey = '';
   }
 
   /// إذا تم إختيار طريقة دفع الكترونية
@@ -909,31 +1004,40 @@ class FFAppState extends ChangeNotifier {
     _ElectronicPayment = value;
   }
 
-  String _PayMyserid = '';
-  String get PayMyserid => _PayMyserid;
-  set PayMyserid(String value) {
-    _PayMyserid = value;
+  String _paymentOrderId = '';
+  String get paymentOrderId => _paymentOrderId;
+  set paymentOrderId(String value) {
+    _paymentOrderId = value;
+    _schedulePersist();
   }
 
-  /// إذا بدا بالدفع في ميسر تكون حالة true حتى عرض صفحة نتيجة الدفع
-  bool _MyserStartPay = false;
-  bool get MyserStartPay => _MyserStartPay;
-  set MyserStartPay(bool value) {
-    _MyserStartPay = value;
-    prefs.setBool('ff_MyserStartPay', value);
+  String _paymentIdempotencyKey = '';
+  String get paymentIdempotencyKey => _paymentIdempotencyKey;
+  set paymentIdempotencyKey(String value) {
+    _paymentIdempotencyKey = value;
+    _schedulePersist();
+  }
+
+  /// true أثناء تدفق الدفع حتى عرض صفحة نتيجة الدفع
+  bool _paymentInProgress = false;
+  bool get paymentInProgress => _paymentInProgress;
+  set paymentInProgress(bool value) {
+    _paymentInProgress = value;
+    _schedulePersist();
   }
 
   bool _DonePay = false;
   bool get DonePay => _DonePay;
   set DonePay(bool value) {
     _DonePay = value;
-    prefs.setBool('ff_DonePay', value);
+    _schedulePersist();
   }
 
-  TypeHgz? _TypeHgzPAYMOYSER;
-  TypeHgz? get TypeHgzPAYMOYSER => _TypeHgzPAYMOYSER;
-  set TypeHgzPAYMOYSER(TypeHgz? value) {
-    _TypeHgzPAYMOYSER = value;
+  TypeHgz? _paymentFlowKind;
+  TypeHgz? get paymentFlowKind => _paymentFlowKind;
+  set paymentFlowKind(TypeHgz? value) {
+    _paymentFlowKind = value;
+    _schedulePersist();
   }
 
   double _walletTopUpAmount = 0.0;

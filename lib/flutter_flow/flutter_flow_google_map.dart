@@ -116,8 +116,20 @@ class FlutterFlowGoogleMap extends StatefulWidget {
 
 class _FlutterFlowGoogleMapState extends State<FlutterFlowGoogleMap> {
   double get initialZoom => max(double.minPositive, widget.initialZoom);
-  LatLng get initialPosition =>
-      widget.initialLocation?.toGoogleMaps() ?? const LatLng(0.0, 0.0);
+  LatLng get initialPosition {
+    final raw = widget.initialLocation;
+    // Never invent Riyadh when GPS is missing/null-island (H-03).
+    if (raw == null || (raw.latitude == 0 && raw.longitude == 0)) {
+      return const LatLng(21.4225, 39.8262); // map shell only (Makkah area)
+    }
+    if (raw.latitude.isNaN ||
+        raw.longitude.isNaN ||
+        raw.latitude.isInfinite ||
+        raw.longitude.isInfinite) {
+      return const LatLng(21.4225, 39.8262);
+    }
+    return raw.toGoogleMaps();
+  }
 
   late Completer<GoogleMapController> _controller;
   BitmapDescriptor? _markerDescriptor;

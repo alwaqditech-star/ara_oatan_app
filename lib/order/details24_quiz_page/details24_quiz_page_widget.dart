@@ -1,4 +1,5 @@
 import '/auth/firebase_auth/auth_util.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '/backend/backend.dart';
 import '/flutter_flow/flutter_flow_icon_button.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
@@ -66,7 +67,9 @@ class _Details24QuizPageWidgetState extends State<Details24QuizPageWidget> {
           backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
           automaticallyImplyLeading: false,
           title: Text(
-            'قيم ${widget.naimMndob}',
+            'rating_driver_title'.tr(namedArgs: {
+              'driver': widget.naimMndob ?? '',
+            }),
             style: FlutterFlowTheme.of(context).displaySmall.override(
                   fontFamily: FlutterFlowTheme.of(context).displaySmallFamily,
                   letterSpacing: 0.0,
@@ -170,7 +173,8 @@ class _Details24QuizPageWidgetState extends State<Details24QuizPageWidget> {
                                 mainAxisSize: MainAxisSize.max,
                                 children: [
                                   TouryNetworkImage(
-                                    url: 'https://cdn-icons-png.flaticon.com/512/6637/6637186.png',
+                                    url:
+                                        'https://cdn-icons-png.flaticon.com/512/6637/6637186.png',
                                     width: 50.0,
                                     height: 50.0,
                                     fit: BoxFit.cover,
@@ -202,7 +206,8 @@ class _Details24QuizPageWidgetState extends State<Details24QuizPageWidget> {
                                 mainAxisSize: MainAxisSize.max,
                                 children: [
                                   TouryNetworkImage(
-                                    url: 'https://cdn-icons-png.flaticon.com/512/6637/6637207.png',
+                                    url:
+                                        'https://cdn-icons-png.flaticon.com/512/6637/6637207.png',
                                     width: 50.0,
                                     height: 50.0,
                                     fit: BoxFit.cover,
@@ -234,7 +239,8 @@ class _Details24QuizPageWidgetState extends State<Details24QuizPageWidget> {
                                 mainAxisSize: MainAxisSize.max,
                                 children: [
                                   TouryNetworkImage(
-                                    url: 'https://cdn-icons-png.flaticon.com/512/6637/6637168.png',
+                                    url:
+                                        'https://cdn-icons-png.flaticon.com/512/6637/6637168.png',
                                     width: 50.0,
                                     height: 50.0,
                                     fit: BoxFit.cover,
@@ -304,7 +310,9 @@ class _Details24QuizPageWidgetState extends State<Details24QuizPageWidget> {
                             Align(
                               alignment: const AlignmentDirectional(0.0, 0.0),
                               child: Text(
-                                'ماهو تقييمك للمندوب ${widget.naimMndob} ؟',
+                                'rating_driver_question'.tr(namedArgs: {
+                                  'driver': widget.naimMndob ?? '',
+                                }),
                                 style: FlutterFlowTheme.of(context)
                                     .bodyMedium
                                     .override(
@@ -479,7 +487,7 @@ class _Details24QuizPageWidgetState extends State<Details24QuizPageWidget> {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(
-                                      'تم إرسال التقييم',
+                                      'ui_text_e93e07976e'.tr(),
                                       style: TextStyle(
                                         fontFamily: 'cairo',
                                         color: FlutterFlowTheme.of(context)

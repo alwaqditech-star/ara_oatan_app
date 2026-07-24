@@ -1,4 +1,5 @@
 import '/backend/backend.dart';
+import '/core/toury_mkan_i18n.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import 'package:flutter/material.dart';
@@ -120,11 +121,17 @@ class _LoceshTfWidgetState extends State<LoceshTfWidget> {
                                   mainAxisSize: MainAxisSize.max,
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Text(
+                                    Flexible(
+                                      child: Text(
                                       valueOrDefault<String>(
-                                        widget.mkann?.naim,
+                                        widget.mkann == null
+                                            ? null
+                                            : touryMkanName(
+                                                context, widget.mkann!),
                                         '-',
                                       ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
                                       style: FlutterFlowTheme.of(context)
                                           .labelLarge
                                           .override(
@@ -136,6 +143,7 @@ class _LoceshTfWidgetState extends State<LoceshTfWidget> {
                                                 !FlutterFlowTheme.of(context)
                                                     .labelLargeIsCustom,
                                           ),
+                                    ),
                                     ),
                                   ],
                                 ),

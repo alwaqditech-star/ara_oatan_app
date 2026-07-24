@@ -53,6 +53,13 @@ void touryOnCarSelected(BuildContext context) {
     type: TouryMessageType.success,
     durationSeconds: 3,
   );
+
+  touryPrepareCheckoutState();
+  SchedulerBinding.instance.addPostFrameCallback((_) {
+    final navContext = appNavigatorKey.currentContext ?? rootContext;
+    if (!navContext.mounted) return;
+    navContext.goNamed(Checkout66Widget.routeName);
+  });
 }
 
 /// بعد إتمام الحجز — رسالة منبثقة ثم صفحة التأكيد.

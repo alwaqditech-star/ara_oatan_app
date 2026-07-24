@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -6,6 +7,29 @@ const kTouryHttpUserAgent =
     'TouryTaxiApp/9.1.8 (Flutter; image-resolver; +https://toury.app)';
 
 final _photoCache = <String, String?>{};
+final _inflightResolves = <String, Future<String?>>{};
+
+/// حد أقصى لطلبات ويكيبيديا المتوازية — يمنع عاصفة الشبكة عند تمرير القائمة.
+const _maxConcurrentPhotoFetches = 2;
+int _activePhotoFetches = 0;
+final _photoFetchWaiters = <Completer<void>>[];
+
+Future<T> _withPhotoFetchSlot<T>(Future<T> Function() run) async {
+  while (_activePhotoFetches >= _maxConcurrentPhotoFetches) {
+    final gate = Completer<void>();
+    _photoFetchWaiters.add(gate);
+    await gate.future;
+  }
+  _activePhotoFetches++;
+  try {
+    return await run();
+  } finally {
+    _activePhotoFetches--;
+    if (_photoFetchWaiters.isNotEmpty) {
+      _photoFetchWaiters.removeAt(0).complete();
+    }
+  }
+}
 
 /// روابط لا تعمل داخل التطبيق — تُستبدل أو تُؤجَّل بعد فشل التحميل.
 bool touryIsUnreliableHotlinkUrl(String url) {
@@ -26,7 +50,7 @@ bool touryHasUnreliableImageSources(
   return false;
 }
 
-/// هل يوجد رابط صورة موثوق من Firestore (ليس رابط Google/JetAdmin القديم).
+/// هل يوجد رابط صورة موثوق من Firestore (ليس رابط Google/JetAdmin الميت).
 bool touryHasReliableImageSources(
   String? primary, [
   List<String?> alternates = const [],
@@ -61,6 +85,29 @@ Future<String?> touryResolvePlacePhotoUrl({
     return _photoCache[cacheKey];
   }
 
+  final existing = _inflightResolves[cacheKey];
+  if (existing != null) return existing;
+
+  final future = _withPhotoFetchSlot(() => _resolvePlacePhotoUrlUncached(
+        cacheKey: cacheKey,
+        name: name,
+        latitude: latitude,
+        longitude: longitude,
+      ));
+  _inflightResolves[cacheKey] = future;
+  try {
+    return await future;
+  } finally {
+    _inflightResolves.remove(cacheKey);
+  }
+}
+
+Future<String?> _resolvePlacePhotoUrlUncached({
+  required String cacheKey,
+  required String name,
+  double? latitude,
+  double? longitude,
+}) async {
   for (final query in _searchQueries(name)) {
     final wiki = await _wikipediaThumbnail(query);
     if (wiki != null) {
@@ -99,17 +146,24 @@ void touryInvalidatePlacePhotoCache({String? documentId}) {
   _photoCache.removeWhere((key, _) => key.startsWith(prefix));
 }
 
+bool _looksArabic(String name) => RegExp(r'[\u0600-\u06FF]').hasMatch(name);
+
 List<String> _searchQueries(String name) {
   final out = <String>{name};
   final noParens = name.replaceAll(RegExp(r'[()（）]'), ' ').trim();
-  out.add(noParens);
-  if (!name.contains('مكة')) out.add('$name مكة');
-  if (!name.contains('مكة المكرمة')) out.add('$name مكة المكرمة');
+  if (noParens.isNotEmpty) out.add(noParens);
+
+  // لا تُلحق «مكة» لكل المعالم — كان يسبب طلبات ويكيبيديا فاشلة لـ KG/UZ/RU.
+  if (_looksArabic(name) &&
+      (name.contains('مكة') || name.contains('الحرم') || name.contains('كعبة'))) {
+    if (!name.contains('مكة المكرمة')) out.add('$noParens مكة المكرمة');
+  }
+
   final words = name.split(RegExp(r'\s+')).where((w) => w.length > 2).toList();
   if (words.length > 3) {
-    out.add(words.take(4).join(' '));
+    out.add(words.take(3).join(' '));
   }
-  return out.where((q) => q.trim().length > 2).toList();
+  return out.where((q) => q.trim().length > 2).take(3).toList();
 }
 
 Future<http.Response> _get(Uri uri) => http.get(
@@ -118,17 +172,21 @@ Future<http.Response> _get(Uri uri) => http.get(
         'User-Agent': kTouryHttpUserAgent,
         'Accept': 'application/json',
       },
-    ).timeout(const Duration(seconds: 14));
+    ).timeout(const Duration(seconds: 8));
 
 Future<String?> _wikipediaThumbnail(String query) async {
-  for (final host in ['ar.wikipedia.org', 'en.wikipedia.org']) {
+  // لغة واحدة أولاً حسب النص — أقل طلبات فاشلة.
+  final hosts = _looksArabic(query)
+      ? ['ar.wikipedia.org', 'en.wikipedia.org']
+      : ['en.wikipedia.org', 'ru.wikipedia.org'];
+  for (final host in hosts) {
     try {
       final searchUri = Uri.https(host, '/w/api.php', {
         'action': 'query',
         'format': 'json',
         'list': 'search',
         'srsearch': query,
-        'srlimit': '4',
+        'srlimit': '2',
       });
       final searchRes = await _get(searchUri);
       if (searchRes.statusCode != 200) continue;
@@ -136,7 +194,7 @@ Future<String?> _wikipediaThumbnail(String query) async {
       final hits =
           (searchJson['query'] as Map<String, dynamic>?)?['search'] as List? ??
               [];
-      for (final hit in hits) {
+      for (final hit in hits.take(2)) {
         final title = (hit as Map<String, dynamic>)['title'] as String?;
         final thumb = await _wikipediaTitleThumb(host, title);
         if (thumb != null) return thumb;
@@ -154,7 +212,7 @@ Future<String?> _wikipediaTitleThumb(String host, String? title) async {
       'format': 'json',
       'prop': 'pageimages',
       'piprop': 'thumbnail',
-      'pithumbsize': '900',
+      'pithumbsize': '480',
       'titles': title.trim(),
     });
     final res = await _get(uri);
@@ -181,11 +239,11 @@ Future<String?> _commonsThumbnail(String query) async {
       'format': 'json',
       'generator': 'search',
       'gsrsearch': query,
-      'gsrlimit': '5',
+      'gsrlimit': '3',
       'gsrnamespace': '6',
       'prop': 'imageinfo',
       'iiprop': 'url',
-      'iiurlwidth': '900',
+      'iiurlwidth': '480',
     });
     final res = await _get(uri);
     if (res.statusCode != 200) return null;
@@ -215,7 +273,7 @@ SELECT ?image WHERE {
   }
   ?place wdt:P18 ?image .
 }
-LIMIT 8
+LIMIT 4
 ''';
     final uri = Uri.https('query.wikidata.org', '/sparql', {
       'query': sparql,
@@ -242,7 +300,7 @@ String? _wikidataImageToDirectUrl(String? raw) {
   if (uri == null) return null;
   if (uri.host.contains('wikimedia.org')) {
     if (uri.path.contains('Special:FilePath/')) {
-      return uri.replace(queryParameters: {'width': '900'}).toString();
+      return uri.replace(queryParameters: {'width': '480'}).toString();
     }
     return raw;
   }

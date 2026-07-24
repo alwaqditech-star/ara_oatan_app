@@ -2,6 +2,8 @@ import 'package:ara_oatan_app/flutter_flow/flutter_flow_icon_button.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'dart:async';
 
+import '/core/toury_geo_i18n.dart';
+import '/core/toury_geo_content_i18n.dart';
 import '/backend/backend.dart';
 import '/flutter_flow/flutter_flow_animations.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
@@ -350,7 +352,8 @@ class _AldolWidgetState extends State<AldolWidget>
                                                 containerCountriesRecord
                                                     .reference;
                                             FFAppState().naimdolh =
-                                                containerCountriesRecord.naim;
+                                                touryCountryDisplayName(context,
+                                                    containerCountriesRecord);
                                             unawaited(
                                                 TouryLocationService
                                                     .refreshCache());
@@ -360,6 +363,8 @@ class _AldolWidgetState extends State<AldolWidget>
                                             FFAppState().cartmkss = [];
                                             FFAppState().cartPriceSummary = [];
                                             FFAppState().saatcar = 0;
+                                            FFAppState().addhors = 0;
+                                            FFAppState().totalsaat = 0;
                                             FFAppState().totalsaatandcar = 0;
                                             FFAppState().srtypecar = 0;
                                             FFAppState().typecarRev = null;
@@ -395,11 +400,14 @@ class _AldolWidgetState extends State<AldolWidget>
                                                   ParamType.DocumentReference,
                                                 ),
                                                 'naim': serializeParam(
-                                                  containerCountriesRecord.naim,
+                                                  touryCountryDisplayName(context,
+                                                      containerCountriesRecord),
                                                   ParamType.String,
                                                 ),
                                                 'osfdolh': serializeParam(
-                                                  containerCountriesRecord.osf,
+                                                  touryCountryDescription(
+                                                      context,
+                                                      containerCountriesRecord),
                                                   ParamType.String,
                                                 ),
                                                 'imgDolh': serializeParam(
@@ -530,75 +538,123 @@ class _AldolWidgetState extends State<AldolWidget>
                         return Padding(
                           padding: const EdgeInsetsDirectional.fromSTEB(
                               16.0, 4.0, 16.0, 8.0),
-                          child: Container(
-                            width: double.infinity,
-                            height: 60.0,
-                            decoration: BoxDecoration(
-                              color: FlutterFlowTheme.of(context)
-                                  .secondaryBackground,
-                              boxShadow: const [
-                                BoxShadow(
-                                  blurRadius: 4.0,
-                                  color: Color(0x32000000),
-                                  offset: Offset(
-                                    0.0,
-                                    2.0,
-                                  ),
-                                )
-                              ],
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
                               borderRadius: BorderRadius.circular(8.0),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsetsDirectional.fromSTEB(
-                                  8.0, 0.0, 8.0, 0.0),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.max,
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                 ClipRRect(
-  borderRadius: BorderRadius.circular(26.0),
-  child: TouryNetworkImage(
-    url: listViewCountriesRecord.img,
-    width: 36.0,
-    height: 36.0,
-    fit: BoxFit.cover,
-  ),
-),
+                              onTap: () async {
+                                FFAppState().dolh =
+                                    listViewCountriesRecord.reference;
+                                FFAppState().naimdolh =
+                                    touryCountryDisplayName(
+                                        context, listViewCountriesRecord);
+                                unawaited(
+                                    TouryLocationService.refreshCache());
+                                FFAppState().villnow = null;
+                                FFAppState().villtextnow = '';
+                                FFAppState().addcart = 0;
+                                FFAppState().cartmkss = [];
+                                FFAppState().cartPriceSummary = [];
+                                FFAppState().saatcar = 0;
+                                FFAppState().totalsaatandcar = 0;
+                                FFAppState().srtypecar = 0;
+                                FFAppState().typecarRev = null;
+                                FFAppState().tebycar = '';
+                                FFAppState().notcar = '';
+                                FFAppState().imgDolh =
+                                    listViewCountriesRecord.img;
+                                FFAppState().textallAlmdn = '';
+                                FFAppState().msegAi = '';
+                                FFAppState().TOTALmndob = 0.0;
+                                FFAppState().totalApp = 0.0;
+                                FFAppState().vat = 0.0;
+                                FFAppState().totalAllNew = 0.0;
+                                FFAppState().VatDolh =
+                                    valueOrDefault<int>(
+                                  listViewCountriesRecord.vat,
+                                  0,
+                                );
+                                FFAppState().isVat =
+                                    listViewCountriesRecord.isvat;
+                                FFAppState().RMZCurrency =
+                                    listViewCountriesRecord
+                                        .currencySymbol;
+                                safeSetState(() {});
 
-                                  Expanded(
-                                    child: Padding(
-                                      padding:
-                                          const EdgeInsetsDirectional.fromSTEB(
-                                              12.0, 0.0, 0.0, 0.0),
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.max,
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.center,
-                                        children: [
-                                          Text(
-                                            FFLocalizations.of(context)
-                                                .getVariableText(
-                                              enText: listViewCountriesRecord
-                                                  .naimEnglesh,
-                                              arText:
-                                                  listViewCountriesRecord.naim,
-                                              zh_HansText:
-                                                  listViewCountriesRecord
-                                                      .naimEnglesh,
-                                              trText: listViewCountriesRecord
-                                                  .naimEnglesh,
-                                              urText: listViewCountriesRecord
-                                                  .naimEnglesh,
-                                              ruText: listViewCountriesRecord
-                                                  .naimEnglesh,
-                                              azText: listViewCountriesRecord
-                                                  .naimEnglesh,
-                                              kaText: listViewCountriesRecord
-                                                  .naimEnglesh,
+                                context.pushNamed(
+                                  Citie2Widget.routeName,
+                                  queryParameters: {
+                                    'coun': serializeParam(
+                                      listViewCountriesRecord.reference,
+                                      ParamType.DocumentReference,
+                                    ),
+                                    'naim': serializeParam(
+                                      touryCountryDisplayName(context,
+                                          listViewCountriesRecord),
+                                      ParamType.String,
+                                    ),
+                                    'osfdolh': serializeParam(
+                                      touryCountryDescription(context,
+                                          listViewCountriesRecord),
+                                      ParamType.String,
+                                    ),
+                                    'idcit': serializeParam(
+                                      listViewCountriesRecord.reference,
+                                      ParamType.DocumentReference,
+                                    ),
+                                    'imgDolh': serializeParam(
+                                      listViewCountriesRecord.img,
+                                      ParamType.String,
+                                    ),
+                                  }.withoutNulls,
+                                );
+                              },
+                              child: Container(
+                                width: double.infinity,
+                                height: 60.0,
+                                decoration: BoxDecoration(
+                                  color: FlutterFlowTheme.of(context)
+                                      .secondaryBackground,
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      blurRadius: 4.0,
+                                      color: Color(0x32000000),
+                                      offset: Offset(
+                                        0.0,
+                                        2.0,
+                                      ),
+                                    )
+                                  ],
+                                  borderRadius: BorderRadius.circular(8.0),
+                                ),
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsetsDirectional.fromSTEB(
+                                          8.0, 0.0, 8.0, 0.0),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.max,
+                                    children: [
+                                      ClipRRect(
+                                        borderRadius:
+                                            BorderRadius.circular(26.0),
+                                        child: TouryNetworkImage(
+                                          url: listViewCountriesRecord.img,
+                                          width: 36.0,
+                                          height: 36.0,
+                                          fit: BoxFit.cover,
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: Padding(
+                                          padding: const EdgeInsetsDirectional
+                                              .fromSTEB(12.0, 0.0, 8.0, 0.0),
+                                          child: Text(
+                                            touryCountryNameEnFallback(
+                                              context,
+                                              listViewCountriesRecord,
                                             ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
                                             style: FlutterFlowTheme.of(context)
                                                 .labelMedium
                                                 .override(
@@ -614,110 +670,16 @@ class _AldolWidgetState extends State<AldolWidget>
                                                           .labelMediumIsCustom,
                                                 ),
                                           ),
-                                        ],
+                                        ),
                                       ),
-                                    ),
-                                  ),
-                                  FFButtonWidget(
-                                    onPressed: () async {
-                                      FFAppState().dolh =
-                                          listViewCountriesRecord.reference;
-                                      FFAppState().naimdolh =
-                                          listViewCountriesRecord.naim;
-                                      unawaited(
-                                          TouryLocationService.refreshCache());
-                                      FFAppState().villnow = null;
-                                      FFAppState().villtextnow = '';
-                                      FFAppState().addcart = 0;
-                                      FFAppState().cartmkss = [];
-                                      FFAppState().cartPriceSummary = [];
-                                      FFAppState().saatcar = 0;
-                                      FFAppState().totalsaatandcar = 0;
-                                      FFAppState().srtypecar = 0;
-                                      FFAppState().typecarRev = null;
-                                      FFAppState().tebycar = '';
-                                      FFAppState().notcar = '';
-                                      FFAppState().imgDolh =
-                                          listViewCountriesRecord.img;
-                                      FFAppState().textallAlmdn = '';
-                                      FFAppState().msegAi = '';
-                                      FFAppState().TOTALmndob = 0.0;
-                                      FFAppState().totalApp = 0.0;
-                                      FFAppState().vat = 0.0;
-                                      FFAppState().totalAllNew = 0.0;
-                                      FFAppState().VatDolh =
-                                          valueOrDefault<int>(
-                                        listViewCountriesRecord.vat,
-                                        0,
-                                      );
-                                      FFAppState().isVat =
-                                          listViewCountriesRecord.isvat;
-                                      FFAppState().RMZCurrency =
-                                          listViewCountriesRecord
-                                              .currencySymbol;
-                                      safeSetState(() {});
-
-                                      context.pushNamed(
-                                        Citie2Widget.routeName,
-                                        queryParameters: {
-                                          'coun': serializeParam(
-                                            listViewCountriesRecord.reference,
-                                            ParamType.DocumentReference,
-                                          ),
-                                          'naim': serializeParam(
-                                            listViewCountriesRecord.naim,
-                                            ParamType.String,
-                                          ),
-                                          'osfdolh': serializeParam(
-                                            listViewCountriesRecord.osf,
-                                            ParamType.String,
-                                          ),
-                                          'idcit': serializeParam(
-                                            listViewCountriesRecord.reference,
-                                            ParamType.DocumentReference,
-                                          ),
-                                          'imgDolh': serializeParam(
-                                            listViewCountriesRecord.img,
-                                            ParamType.String,
-                                          ),
-                                        }.withoutNulls,
-                                      );
-                                    },
-                                    text: 
-                                    "Browse cities/counties in".tr(),
-                                    options: FFButtonOptions(
-                                      width: 70.0,
-                                      height: 36.0,
-                                      padding:
-                                          const EdgeInsetsDirectional.fromSTEB(
-                                              0.0, 0.0, 0.0, 0.0),
-                                      iconPadding:
-                                          const EdgeInsetsDirectional.fromSTEB(
-                                              0.0, 0.0, 0.0, 0.0),
-                                      color:
-                                          FlutterFlowTheme.of(context).primary,
-                                      textStyle: FlutterFlowTheme.of(context)
-                                          .labelMedium
-                                          .override(
-                                            fontFamily:
-                                                FlutterFlowTheme.of(context)
-                                                    .labelMediumFamily,
-                                            color: FlutterFlowTheme.of(context)
-                                                .secondaryBackground,
-                                            letterSpacing: 0.0,
-                                            useGoogleFonts:
-                                                !FlutterFlowTheme.of(context)
-                                                    .labelMediumIsCustom,
-                                          ),
-                                      elevation: 2.0,
-                                      borderSide: const BorderSide(
-                                        color: Colors.transparent,
-                                        width: 1.0,
+                                      Icon(
+                                        Icons.chevron_right,
+                                        color: FlutterFlowTheme.of(context)
+                                            .primary,
                                       ),
-                                      borderRadius: BorderRadius.circular(8.0),
-                                    ),
+                                    ],
                                   ),
-                                ],
+                                ),
                               ),
                             ),
                           ),

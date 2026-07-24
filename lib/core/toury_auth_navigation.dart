@@ -11,8 +11,8 @@ import '/core/toury_google_sign_in.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/nav/nav.dart';
 
-/// إكمال تسجيل الدخول والانتقال للتطبيق (تجاوز تأخير auth stream).
-Future<void> touryFinishSignIn(
+/// يُزامن حالة المستخدم مع التطبيق فور نجاح Firebase Auth (بدون انتقال).
+Future<void> tourySyncAuthState(
   BuildContext context,
   BaseAuthUser? user, {
   bool markUserActive = true,
@@ -21,7 +21,6 @@ Future<void> touryFinishSignIn(
     return;
   }
 
-  // مزامنة فورية — بدونها يبقى المستخدم في شاشة الدخول حتى إعادة فتح التطبيق.
   currentUser = user;
   final notifier = AppStateNotifier.instance;
   notifier.updateNotifyOnAuthChange(true);
@@ -34,9 +33,26 @@ Future<void> touryFinishSignIn(
         SetOptions(merge: true),
       );
     } catch (e) {
-      debugPrint('touryFinishSignIn: user profile sync skipped: $e');
+      debugPrint('tourySyncAuthState: user profile sync skipped: $e');
     }
   }
+}
+
+/// إكمال تسجيل الدخول والانتقال للتطبيق (تجاوز تأخير auth stream).
+Future<void> touryFinishSignIn(
+  BuildContext context,
+  BaseAuthUser? user, {
+  bool markUserActive = true,
+}) async {
+  if (user == null || user.uid == null) {
+    return;
+  }
+
+  await tourySyncAuthState(
+    context,
+    user,
+    markUserActive: markUserActive,
+  );
 
   final navContext = appNavigatorKey.currentContext ?? context;
   if (!navContext.mounted) {
@@ -71,7 +87,7 @@ Future<void> tourySignInWithGoogle(BuildContext context) async {
     if (!context.mounted || touryGoogleAuthWasCancelled(e)) {
       return;
     }
-    final errorMsg = touryGoogleAuthErrorMessage(e);
+    final errorMsg = touryGoogleAuthErrorMessage(e, context);
     if (errorMsg.isEmpty) {
       return;
     }

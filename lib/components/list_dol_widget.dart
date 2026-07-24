@@ -1,4 +1,5 @@
 import '/backend/backend.dart';
+import '/core/toury_geo_content_i18n.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import 'package:flutter/material.dart';
@@ -78,7 +79,8 @@ class _ListDolWidgetState extends State<ListDolWidget> {
                 highlightColor: Colors.transparent,
                 onTap: () async {
                   FFAppState().ShrekNCountry = columnCountriesRecord.reference;
-                  FFAppState().ShrekNCountryText = columnCountriesRecord.naim;
+                  FFAppState().ShrekNCountryText =
+                      touryCountryDisplayName(context, columnCountriesRecord);
                   safeSetState(() {});
                   Navigator.pop(context);
                 },
@@ -86,7 +88,7 @@ class _ListDolWidgetState extends State<ListDolWidget> {
                   color: Colors.transparent,
                   child: ListTile(
                     title: Text(
-                      columnCountriesRecord.naim,
+                      touryCountryDisplayName(context, columnCountriesRecord),
                       style: FlutterFlowTheme.of(context).titleLarge.override(
                             fontFamily:
                                 FlutterFlowTheme.of(context).titleLargeFamily,

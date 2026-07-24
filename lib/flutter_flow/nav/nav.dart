@@ -23,6 +23,7 @@ import '/flutter_flow/flutter_flow_util.dart';
 import 'serialization_util.dart';
 
 import '/index.dart';
+import '/core/toury_splash_screen.dart';
 
 export 'package:go_router/go_router.dart';
 export 'serialization_util.dart';
@@ -107,9 +108,7 @@ GoRouter createRouter(AppStateNotifier appStateNotifier) => GoRouter(
           name: WalletScreenWidget.routeName,
           path: WalletScreenWidget.routePath,
           requireAuth: true,
-          builder: (context, params) => params.isEmpty
-              ? const NavBarPage(initialPage: 'WalletPag')
-              : const WalletScreenWidget(),
+          builder: (context, params) => const WalletScreenWidget(),
         ),
         FFRoute(
           name: CitiesWidget.routeName,
@@ -616,12 +615,23 @@ GoRouter createRouter(AppStateNotifier appStateNotifier) => GoRouter(
           ),
         ),
         FFRoute(
-          name: PayMoyserOKWidget.routeName,
-          path: PayMoyserOKWidget.routePath,
+          name: PaymentConfirmWidget.routeName,
+          path: PaymentConfirmWidget.routePath,
           requireAuth: true,
-          builder: (context, params) => PayMoyserOKWidget(
-            mnwebView: params.getParam(
-              'mnwebView',
+          builder: (context, params) => PaymentConfirmWidget(
+            fromWebView: params.getParam(
+              'fromWebView',
+              ParamType.bool,
+            ),
+          ),
+        ),
+        FFRoute(
+          name: 'payMoyserOK',
+          path: '/payMoyserOK',
+          requireAuth: true,
+          builder: (context, params) => PaymentConfirmWidget(
+            fromWebView: params.getParam(
+              'fromWebView',
               ParamType.bool,
             ),
           ),
@@ -734,7 +744,7 @@ extension GoRouterExtensions on GoRouter {
       !ignoreRedirect && appState.hasRedirect();
   void clearRedirectLocation() => appState.clearRedirectLocation();
   void setRedirectLocationIfUnset(String location) =>
-      appState.updateNotifyOnAuthChange(false);
+      appState.setRedirectLocationIfUnset(location);
 }
 
 extension _GoRouterStateExtensions on GoRouterState {
@@ -853,13 +863,7 @@ class FFRoute {
               : builder(context, ffParams);
           final wrappedPage = TouryResponsivePage(child: page);
           final child = appStateNotifier.loading
-              ? Container(
-                  color: FlutterFlowTheme.of(context).secondaryBackground,
-                  child: Image.asset(
-                    'assets/images/__2025-07-09_133622.png',
-                    fit: BoxFit.contain,
-                  ),
-                )
+              ? const TourySplashScreen()
               : PushNotificationsHandler(child: wrappedPage);
 
           final transitionInfo = state.transitionInfo;

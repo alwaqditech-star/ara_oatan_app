@@ -54,12 +54,12 @@ class WalletService {
     required double amount,
     required String paymentMethodId,
     required String description,
-    String? moyasarPaymentId,
+    String? gatewayPaymentId,
   }) async {
-    if (moyasarPaymentId != null && moyasarPaymentId.isNotEmpty) {
+    if (gatewayPaymentId != null && gatewayPaymentId.isNotEmpty) {
       final existing = await FirebaseFirestore.instance
           .collection('transactions')
-          .where('referenceId', isEqualTo: moyasarPaymentId)
+          .where('referenceId', isEqualTo: gatewayPaymentId)
           .limit(1)
           .get();
       if (existing.docs.isNotEmpty) {
@@ -98,8 +98,8 @@ class WalletService {
       status: 'completed',
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
-      referenceId: moyasarPaymentId,
-      notes: moyasarPaymentId != null ? 'moyasar' : null,
+      referenceId: gatewayPaymentId,
+      notes: gatewayPaymentId != null ? 'ngenius' : null,
     );
     batch.set(transactionRef, transactionData);
     
@@ -111,7 +111,7 @@ class WalletService {
     required double amount,
     required String paymentMethodId,
     required String description,
-    String? moyasarPaymentId,
+    String? gatewayPaymentId,
   }) async {
     if (amount <= 0) {
       throw Exception('Invalid amount');
@@ -148,16 +148,16 @@ class WalletService {
         status: 'completed',
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
-        referenceId: moyasarPaymentId,
-        notes: moyasarPaymentId != null ? 'moyasar_refund' : null,
+        referenceId: gatewayPaymentId,
+        notes: gatewayPaymentId != null ? 'ngenius_refund' : null,
       ),
     );
 
     await batch.commit();
   }
 
-  /// يبحث عن إيداع Moyasar سابق بنفس البطاقة يكفي لمبلغ السحب.
-  static Future<String?> findMoyasarDepositPaymentId({
+  /// يبحث عن إيداع إلكتروني سابق بنفس البطاقة يكفي لمبلغ السحب.
+  static Future<String?> findGatewayDepositPaymentId({
     required String userId,
     required String paymentMethodId,
     required double minAmount,

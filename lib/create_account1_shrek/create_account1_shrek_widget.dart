@@ -1,10 +1,13 @@
 import '/auth/firebase_auth/auth_util.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '/backend/backend.dart';
+import '/core/toury_auth_navigation.dart';
 import '/flutter_flow/flutter_flow_animations.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/flutter_flow_widgets.dart';
 import '/index.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:webviewx_plus/webviewx_plus.dart';
@@ -460,9 +463,9 @@ class _CreateAccount1ShrekWidgetState extends State<CreateAccount1ShrekWidget>
                                               .text) {
                                         ScaffoldMessenger.of(context)
                                             .showSnackBar(
-                                          const SnackBar(
+                                          SnackBar(
                                             content: Text(
-                                              'Passwords don\'t match!',
+                                              'ui_text_44134f762b'.tr(),
                                             ),
                                           ),
                                         );
@@ -479,19 +482,32 @@ class _CreateAccount1ShrekWidgetState extends State<CreateAccount1ShrekWidget>
                                         return;
                                       }
 
-                                      await UserRecord.collection
-                                          .doc(user.uid)
-                                          .update(createUserRecordData(
-                                            createdTime: getCurrentTimestamp,
-                                            ngl: false,
-                                            ismndob: false,
-                                            actevMndob: false,
-                                            actevUser: true,
-                                          ));
+                                      try {
+                                        await UserRecord.collection
+                                            .doc(user.uid)
+                                            .set(
+                                              createUserRecordData(
+                                                createdTime:
+                                                    getCurrentTimestamp,
+                                                ngl: false,
+                                                ismndob: false,
+                                                actevMndob: false,
+                                                actevUser: true,
+                                              ),
+                                              SetOptions(merge: true),
+                                            );
+                                      } catch (e) {
+                                        debugPrint(
+                                            'create account profile sync: $e');
+                                      }
 
+                                      if (!context.mounted) return;
+                                      await tourySyncAuthState(context, user);
+                                      if (!context.mounted) return;
                                       context.pushNamedAuth(
                                           RegComWidget.routeName,
-                                          context.mounted);
+                                          context.mounted,
+                                          ignoreRedirect: true);
                                     },
                                     text: FFLocalizations.of(context).getText(
                                       'y3h5xljf' /* Next  */,
@@ -538,26 +554,30 @@ class _CreateAccount1ShrekWidgetState extends State<CreateAccount1ShrekWidget>
                                                 builder: (alertDialogContext) {
                                                   return WebViewAware(
                                                     child: AlertDialog(
-                                                      title: const Text(
-                                                          'إلغاء الطلب'),
-                                                      content: const Text(
-                                                          'هل أنت متأكد من إلغاء الطلب ؟'),
+                                                      title: Text(
+                                                          'ui_text_b4bbf18b10'
+                                                              .tr()),
+                                                      content: Text(
+                                                          'ui_text_cf4d76accb'
+                                                              .tr()),
                                                       actions: [
                                                         TextButton(
                                                           onPressed: () =>
                                                               Navigator.pop(
                                                                   alertDialogContext,
                                                                   false),
-                                                          child:
-                                                              const Text('لا'),
+                                                          child: Text(
+                                                              'ui_text_5c528d9fa3'
+                                                                  .tr()),
                                                         ),
                                                         TextButton(
                                                           onPressed: () =>
                                                               Navigator.pop(
                                                                   alertDialogContext,
                                                                   true),
-                                                          child:
-                                                              const Text('نعم'),
+                                                          child: Text(
+                                                              'ui_text_d045bef8e5'
+                                                                  .tr()),
                                                         ),
                                                       ],
                                                     ),

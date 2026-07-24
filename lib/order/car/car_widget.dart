@@ -4,6 +4,7 @@ import '/backend/backend.dart';
 import '/backend/gemini/gemini.dart';
 import '/core/app_design_system.dart';
 import '/core/toury_firestore_cache.dart';
+import '/core/toury_car_i18n.dart';
 import '/core/app_ux_widgets.dart';
 import '/flutter_flow/flutter_flow_icon_button.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
@@ -50,12 +51,13 @@ class _CarWidgetState extends State<CarWidget> with TickerProviderStateMixin {
   }
 
   Future<void> _selectCar(TypeCarRecord record) async {
+    final localizedName = touryTypeCarName(context, record);
     if (record.ishafelh == true) {
-      FFAppState().tebycar = record.naim;
+      FFAppState().tebycar = localizedName;
       FFAppState().typecarRev = record.reference;
       FFAppState().srtypecar = record.sr;
       FFAppState().totalsaatandcar = functions.total(record.sr, 8.0)!;
-      FFAppState().notcar = record.not;
+      FFAppState().notcar = touryTypeCarNote(context, record);
       FFAppState().saatcar = record.aglSaat;
       FFAppState().onsaahcar = record.sr;
       FFAppState().totalsaat = record.aglSaat;
@@ -92,7 +94,7 @@ class _CarWidgetState extends State<CarWidget> with TickerProviderStateMixin {
       if (!mounted) return;
       touryOnCarSelected(context);
     } else {
-      FFAppState().tebycar = record.naim;
+      FFAppState().tebycar = localizedName;
       FFAppState().typecarRev = record.reference;
       FFAppState().srtypecar = record.sr;
       FFAppState().totalsaatandcar = functions.total(
@@ -228,7 +230,7 @@ class _CarWidgetState extends State<CarWidget> with TickerProviderStateMixin {
                 );
 
                 return TouryCarOptionCard(
-                  title: car.naim,
+                  title: touryTypeCarName(context, car),
                   imageUrl: car.img,
                   priceLabel: '$price / ${'ux_per_hour'.tr()}',
                   minHoursLabel:

@@ -1,4 +1,6 @@
 import '/backend/backend.dart';
+import '/core/toury_mkan_i18n.dart';
+import '/core/toury_image.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import 'package:flutter/material.dart';
@@ -73,6 +75,11 @@ class _Card07ImageTextWidgetState extends State<Card07ImageTextWidget> {
                   width: double.infinity,
                   height: 100.0,
                   fit: BoxFit.cover,
+                  placeName: widget.idmkan == null
+                      ? null
+                      : touryMkanName(context, widget.idmkan!),
+                  fallbackAsset: kTouryImageFallback,
+                  useBrandedFallback: true,
                 ),
               ),
               Padding(
@@ -82,11 +89,17 @@ class _Card07ImageTextWidgetState extends State<Card07ImageTextWidget> {
                   mainAxisSize: MainAxisSize.max,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
+                    Flexible(
+                      child: Text(
                       valueOrDefault<String>(
-                        widget.idmkan?.naim,
+                        widget.idmkan == null
+                            ? null
+                            : touryMkanName(context, widget.idmkan!),
                         '0',
                       ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
                       style: FlutterFlowTheme.of(context).bodyLarge.override(
                             fontFamily:
                                 FlutterFlowTheme.of(context).bodyLargeFamily,
@@ -94,6 +107,7 @@ class _Card07ImageTextWidgetState extends State<Card07ImageTextWidget> {
                             useGoogleFonts:
                                 !FlutterFlowTheme.of(context).bodyLargeIsCustom,
                           ),
+                    ),
                     ),
                   ],
                 ),
@@ -104,10 +118,14 @@ class _Card07ImageTextWidgetState extends State<Card07ImageTextWidget> {
                   Expanded(
                     child: Text(
                       valueOrDefault<String>(
-                        widget.idmkan?.osf,
+                        widget.idmkan == null
+                            ? null
+                            : touryMkanDescription(context, widget.idmkan!),
                         '-',
                       ),
                       textAlign: TextAlign.center,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
                       style: FlutterFlowTheme.of(context).labelMedium.override(
                             fontFamily:
                                 FlutterFlowTheme.of(context).labelMediumFamily,

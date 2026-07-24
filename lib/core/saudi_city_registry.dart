@@ -8,6 +8,7 @@ enum SaudiCityKey {
   jeddah,
   madinah,
   taif,
+  riyadh,
 }
 
 /// تعريف جغرافي لمدينة سعودية مع أسماء بديلة ومربع حدود تقريبي.
@@ -117,6 +118,25 @@ abstract final class SaudiCityRegistry {
         'Al Madinah Al Munawwarah',
         'Madinah Munawwarah',
         'محافظة المدينة المنورة',
+      ],
+    ),
+    SaudiCityDefinition(
+      key: SaudiCityKey.riyadh,
+      displayNameAr: 'الرياض',
+      center: LatLng(24.7136, 46.6753),
+      minLat: 24.45,
+      maxLat: 25.05,
+      minLng: 46.35,
+      maxLng: 47.05,
+      aliases: [
+        'الرياض',
+        'رياض',
+        'Riyadh',
+        'Ar Riyadh',
+        'Ar-Riyadh',
+        'Riyadh Region',
+        'منطقة الرياض',
+        'محافظة الرياض',
       ],
     ),
   ];

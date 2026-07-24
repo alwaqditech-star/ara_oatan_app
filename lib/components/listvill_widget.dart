@@ -1,4 +1,5 @@
 import '/backend/backend.dart';
+import '/core/toury_geo_display.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/flutter_flow_widgets.dart';
@@ -89,7 +90,9 @@ class _ListvillWidgetState extends State<ListvillWidget> {
                         highlightColor: Colors.transparent,
                         onTap: () async {
                           FFAppState().adressVillTEXT =
-                              columnVillagesRecord.naim;
+                              touryLocalizedVillageLabel(
+                            columnVillagesRecord,
+                          );
                           FFAppState().adressVillRev =
                               columnVillagesRecord.reference;
                           safeSetState(() {});
@@ -117,7 +120,9 @@ class _ListvillWidgetState extends State<ListvillWidget> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        columnVillagesRecord.naim,
+                                        touryLocalizedVillageLabel(
+                                          columnVillagesRecord,
+                                        ),
                                         style: FlutterFlowTheme.of(context)
                                             .bodyLarge
                                             .override(
@@ -137,7 +142,9 @@ class _ListvillWidgetState extends State<ListvillWidget> {
                                 FFButtonWidget(
                                   onPressed: () async {
                                     FFAppState().adressVillTEXT =
-                                        columnVillagesRecord.naim;
+                                        touryLocalizedVillageLabel(
+                                      columnVillagesRecord,
+                                    );
                                     FFAppState().adressVillRev =
                                         columnVillagesRecord.reference;
                                     safeSetState(() {});

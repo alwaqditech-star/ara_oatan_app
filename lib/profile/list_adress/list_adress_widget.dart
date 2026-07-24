@@ -1,4 +1,5 @@
 import '/auth/firebase_auth/auth_util.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '/backend/backend.dart';
 import '/components/not_addresses_widget.dart';
 import '/flutter_flow/flutter_flow_icon_button.dart';
@@ -282,25 +283,27 @@ class _ListAdressWidgetState extends State<ListAdressWidget> {
                                                             return WebViewAware(
                                                               child:
                                                                   AlertDialog(
-                                                                content: const Text(
-                                                                    'هل أنت متأكد من حذف العنوان؟'),
+                                                                content: Text(
+                                                                    'ui_text_def4060285'
+                                                                        .tr()),
                                                                 actions: [
                                                                   TextButton(
                                                                     onPressed: () =>
                                                                         Navigator.pop(
                                                                             alertDialogContext,
                                                                             false),
-                                                                    child:
-                                                                        const Text(
-                                                                            'لا'),
+                                                                    child: Text(
+                                                                        'ui_text_5c528d9fa3'
+                                                                            .tr()),
                                                                   ),
                                                                   TextButton(
                                                                     onPressed: () =>
                                                                         Navigator.pop(
                                                                             alertDialogContext,
                                                                             true),
-                                                                    child: const Text(
-                                                                        'نعم'),
+                                                                    child: Text(
+                                                                        'ui_text_d045bef8e5'
+                                                                            .tr()),
                                                                   ),
                                                                 ],
                                                               ),
@@ -316,7 +319,8 @@ class _ListAdressWidgetState extends State<ListAdressWidget> {
                                                       .showSnackBar(
                                                     SnackBar(
                                                       content: Text(
-                                                        'تم حذف العنوان بنجاح',
+                                                        'ui_text_85d0e17cdb'
+                                                            .tr(),
                                                         style:
                                                             GoogleFonts.roboto(
                                                           color: FlutterFlowTheme

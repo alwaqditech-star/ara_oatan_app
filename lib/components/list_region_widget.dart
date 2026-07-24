@@ -1,4 +1,5 @@
 import '/backend/backend.dart';
+import '/core/toury_geo_content_i18n.dart';
 import '/core/toury_firestore_cache.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
@@ -82,7 +83,8 @@ class _ListRegionWidgetState extends State<ListRegionWidget> {
               hoverColor: Colors.transparent,
               highlightColor: Colors.transparent,
               onTap: () async {
-                FFAppState().ShrekNRegionText = columnCitiesRecord.naim;
+                FFAppState().ShrekNRegionText =
+                    touryCityName(context, columnCitiesRecord);
                 FFAppState().ShrekNRegionRev = columnCitiesRecord.reference;
                 safeSetState(() {});
                 Navigator.pop(context);
@@ -91,7 +93,7 @@ class _ListRegionWidgetState extends State<ListRegionWidget> {
                 color: Colors.transparent,
                 child: ListTile(
                   title: Text(
-                    columnCitiesRecord.naim,
+                    touryCityName(context, columnCitiesRecord),
                     style: FlutterFlowTheme.of(context).titleLarge.override(
                           fontFamily:
                               FlutterFlowTheme.of(context).titleLargeFamily,

@@ -1,7 +1,9 @@
 import '/auth/firebase_auth/auth_util.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '/backend/api_requests/api_calls.dart';
 import '/backend/backend.dart';
 import '/backend/push_notifications/push_notifications_util.dart';
+import '/core/toury_notification_localizer.dart';
 import '/flutter_flow/flutter_flow_icon_button.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
@@ -89,8 +91,6 @@ class _Chat2WidgetState extends State<Chat2Widget> {
             key: scaffoldKey,
             backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
             appBar: AppBar(
-              
-              
               backgroundColor: FlutterFlowTheme.of(context).secondary,
               automaticallyImplyLeading: false,
               leading: FlutterFlowIconButton(
@@ -105,7 +105,6 @@ class _Chat2WidgetState extends State<Chat2Widget> {
                   context.safePop();
                 },
               ),
-              
               title: Row(
                 mainAxisSize: MainAxisSize.max,
                 children: [
@@ -116,16 +115,13 @@ class _Chat2WidgetState extends State<Chat2Widget> {
                     decoration: const BoxDecoration(
                       shape: BoxShape.circle,
                     ),
-                    
-
                     child: Image(
-  fit: BoxFit.cover,
-  image: touryNetworkImageProvider(
-    widget.imgMndob,
-    fallbackAsset: 'assets/images/torytaxi.png',
-  ),
-),
-
+                      fit: BoxFit.cover,
+                      image: touryNetworkImageProvider(
+                        widget.imgMndob,
+                        fallbackAsset: 'assets/images/torytaxi.png',
+                      ),
+                    ),
                   ),
                   Column(
                     mainAxisSize: MainAxisSize.max,
@@ -499,27 +495,47 @@ class _Chat2WidgetState extends State<Chat2Widget> {
                                           date: getCurrentTimestamp,
                                           naim: currentUserDisplayName,
                                         ));
-                                    triggerPushNotification(
-                                      notificationTitle: 'رسالة خاصة',
-                                      notificationText:
-                                          _model.textController.text,
-                                      userRefs: [widget.idmndob!],
-                                      initialPageName: 'List',
-                                      parameterData: {},
-                                    );
+                                    if (widget.idmndob != null) {
+                                      final recipient =
+                                          await UserRecord.getDocumentOnce(
+                                        widget.idmndob!,
+                                      );
+                                      final recipientLocale =
+                                          TouryNotificationLocalizer
+                                              .localeForUser(recipient);
+                                      triggerPushNotification(
+                                        notificationTitle:
+                                            await TouryNotificationLocalizer
+                                                .text(
+                                          recipientLocale,
+                                          'notification_private_message_title',
+                                        ),
+                                        notificationText:
+                                            _model.textController.text,
+                                        userRefs: [widget.idmndob!],
+                                        initialPageName: 'List',
+                                        parameterData: const {},
+                                      );
+                                      await WatcCall.call(
+                                        to: widget.phoneMndob?.toString(),
+                                        msg: await TouryNotificationLocalizer
+                                            .text(
+                                          recipientLocale,
+                                          'notification_private_message_body',
+                                          args: {
+                                            'sender': currentUserDisplayName,
+                                          },
+                                        ),
+                                      );
+                                    }
                                     safeSetState(() {
                                       _model.textController?.clear();
                                     });
-                                    await WatcCall.call(
-                                      to: widget.phoneMndob?.toString(),
-                                      msg:
-                                          '📩 تم استلام رسالة خاصة من العميل، يمكنك الاطلاع عليها في تفاصيل الطلب.',
-                                    );
                                   } else {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text(
-                                          'اكتب رسالة',
+                                          'ui_text_b73e88df71'.tr(),
                                           style: TextStyle(
                                             fontFamily: 'cairo',
                                             color: FlutterFlowTheme.of(context)

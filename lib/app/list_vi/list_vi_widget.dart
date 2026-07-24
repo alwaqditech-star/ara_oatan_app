@@ -1,6 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
 
 import '/auth/firebase_auth/auth_util.dart';
+import '/core/toury_content_locale.dart';
+import '/core/toury_mkan_i18n.dart';
+import '/core/toury_landmark_filter.dart';
+import '/core/toury_landmark_categories.dart';
 import '/backend/backend.dart';
 import '/flutter_flow/flutter_flow_animations.dart';
 import '/flutter_flow/flutter_flow_choice_chips.dart';
@@ -29,6 +33,7 @@ import '/core/app_ux_widgets.dart';
 import '/core/app_design_system.dart';
 import '/core/toury_landmark_skeleton.dart';
 import '/core/toury_image.dart';
+import '/core/toury_geo_aliases.dart';
 import 'list_vi_model.dart';
 export 'list_vi_model.dart';
 
@@ -78,7 +83,10 @@ class _ListViWidgetState extends State<ListViWidget>
       _model.simpleSearchResults = TextSearch(
         _mkanPage.items
             .map(
-              (record) => TextSearchItem.fromTerms(record, [record.naim]),
+              (record) => TextSearchItem.fromTerms(
+                record,
+                touryMkanSearchTerms(record),
+              ),
             )
             .toList(),
       )
@@ -97,10 +105,27 @@ class _ListViWidgetState extends State<ListViWidget>
     safeSetState(() {});
   }
 
+  void _bindVillage(DocumentReference village) {
+    final canonical = touryCanonicalVillageRef(village);
+    if (FFAppState().villa?.path != canonical.path) {
+      FFAppState().villa = canonical;
+    }
+    _mkanPage.bindVillage(canonical);
+  }
+
+  /// تحديث عدّاد السلة بعد الإطار الحالي — الضغط يستجيب فوراً.
+  void _refreshCartBadgeDeferred() {
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted) safeSetState(() {});
+    });
+  }
+
   void _onAppVillageChanged() {
-    final village = FFAppState().villa ?? widget.cite;
-    if (village != null && _mkanPage.villagePath != village.path) {
-      _mkanPage.bindVillage(village);
+    // مسار الشاشة (cite) له الأولوية على villa المخزّن.
+    final village = widget.cite ?? FFAppState().villa;
+    if (village != null &&
+        _mkanPage.villagePath != touryCanonicalVillageRef(village).path) {
+      _bindVillage(village);
     }
   }
 
@@ -111,12 +136,9 @@ class _ListViWidgetState extends State<ListViWidget>
     _mkanPage = TouryMkanPaginationController();
     FFAppState().addListener(_onAppVillageChanged);
 
-    if (widget.cite != null && FFAppState().villa == null) {
-      FFAppState().villa = widget.cite;
-    }
     final village = widget.cite ?? FFAppState().villa;
     if (village != null) {
-      _mkanPage.bindVillage(village);
+      _bindVillage(village);
     }
 
     SchedulerBinding.instance.addPostFrameCallback((_) {
@@ -324,7 +346,7 @@ class _ListViWidgetState extends State<ListViWidget>
   void didUpdateWidget(ListViWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.cite?.path != oldWidget.cite?.path && widget.cite != null) {
-      _mkanPage.bindVillage(widget.cite);
+      _bindVillage(widget.cite!);
     }
   }
 
@@ -339,12 +361,11 @@ class _ListViWidgetState extends State<ListViWidget>
 
   @override
   Widget build(BuildContext context) {
-    final villageFilter = context.select<FFAppState, DocumentReference?>(
-          (s) => s.villa,
-        ) ??
-        widget.cite;
-
-    if (villageFilter == null) {
+    final selectedVilla = context.select<FFAppState, DocumentReference?>(
+      (s) => s.villa,
+    );
+    final rawVillage = widget.cite ?? selectedVilla;
+    if (rawVillage == null) {
       return Scaffold(
         backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
         body: const Center(
@@ -355,6 +376,13 @@ class _ListViWidgetState extends State<ListViWidget>
           ),
         ),
       );
+    }
+    final villageFilter = touryCanonicalVillageRef(rawVillage);
+
+    if (_mkanPage.villagePath != villageFilter.path) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _bindVillage(villageFilter);
+      });
     }
 
     return ListenableBuilder(
@@ -369,7 +397,7 @@ class _ListViWidgetState extends State<ListViWidget>
                 message: 'load_error_message'.tr(),
                 icon: Icons.cloud_off_rounded,
                 actionLabel: 'ux_retry'.tr(),
-                onAction: () => _mkanPage.bindVillage(villageFilter),
+                onAction: () => _bindVillage(villageFilter),
               ),
             ),
           );
@@ -381,9 +409,9 @@ class _ListViWidgetState extends State<ListViWidget>
 
         return GestureDetector(
           onTap: () {
-            FocusScope.of(context).unfocus();
-            FocusManager.instance.primaryFocus?.unfocus();
+            TouryPerf.unfocusIfNeeded(context);
           },
+          behavior: HitTestBehavior.deferToChild,
           child: TouryAdaptiveScope(
             child: Scaffold(
             key: scaffoldKey,
@@ -411,74 +439,83 @@ class _ListViWidgetState extends State<ListViWidget>
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Padding(
-                              padding: const EdgeInsetsDirectional.fromSTEB(
-                                  0.0, 33.0, 0.0, 0.0),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'YOU ARE BROWSING NOW ${FFAppState().naimdolh}',
-                                    style: FlutterFlowTheme.of(context)
-                                        .labelSmall
-                                        .override(
-                                          fontFamily:
-                                              FlutterFlowTheme.of(context)
-                                                  .labelSmallFamily,
-                                          color: FlutterFlowTheme.of(context)
-                                              .secondaryBackground,
-                                          fontSize: 14.0,
-                                          letterSpacing: 0.0,
-                                          fontWeight: FontWeight.w100,
-                                          useGoogleFonts:
-                                              !FlutterFlowTheme.of(context)
-                                                  .labelSmallIsCustom,
-                                        ),
-                                  ),
-                                  Row(
-                                    mainAxisSize: MainAxisSize.max,
-                                    children: [
-                                      Padding(
-                                        padding: const EdgeInsetsDirectional
-                                            .fromSTEB(0.0, 11.0, 0.0, 0.0),
-                                        child: InkWell(
-                                          splashColor: Colors.transparent,
-                                          focusColor: Colors.transparent,
-                                          hoverColor: Colors.transparent,
-                                          highlightColor: Colors.transparent,
-                                          onTap: () async {
-                                            context.pushNamed(
-                                                AldolWidget.routeName);
-                                          },
-                                          child: Text(
-                                           "Change country".tr(),
-                                            style: FlutterFlowTheme.of(context)
-                                                .bodyMedium
-                                                .override(
-                                                  fontFamily:
-                                                      FlutterFlowTheme.of(
-                                                              context)
-                                                          .bodyMediumFamily,
-                                                  color: FlutterFlowTheme.of(
-                                                          context)
-                                                      .info,
-                                                  fontSize: 11.0,
-                                                  letterSpacing: 0.0,
-                                                  useGoogleFonts:
-                                                      !FlutterFlowTheme.of(
-                                                              context)
-                                                          .bodyMediumIsCustom,
-                                                ),
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsetsDirectional.fromSTEB(
+                                    0.0, 33.0, 0.0, 0.0),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'browsing_now'.tr(namedArgs: {
+                                        'country': FFAppState().naimdolh,
+                                      }),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: FlutterFlowTheme.of(context)
+                                          .labelSmall
+                                          .override(
+                                            fontFamily:
+                                                FlutterFlowTheme.of(context)
+                                                    .labelSmallFamily,
+                                            color: FlutterFlowTheme.of(context)
+                                                .secondaryBackground,
+                                            fontSize: 14.0,
+                                            letterSpacing: 0.0,
+                                            fontWeight: FontWeight.w100,
+                                            useGoogleFonts:
+                                                !FlutterFlowTheme.of(context)
+                                                    .labelSmallIsCustom,
+                                          ),
+                                    ),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.max,
+                                      children: [
+                                        Padding(
+                                          padding:
+                                              const EdgeInsetsDirectional
+                                                  .fromSTEB(0.0, 11.0, 0.0, 0.0),
+                                          child: InkWell(
+                                            splashColor: Colors.transparent,
+                                            focusColor: Colors.transparent,
+                                            hoverColor: Colors.transparent,
+                                            highlightColor: Colors.transparent,
+                                            onTap: () async {
+                                              context.pushNamed(
+                                                  AldolWidget.routeName);
+                                            },
+                                            child: Text(
+                                              'Change country'.tr(),
+                                              style: FlutterFlowTheme.of(
+                                                      context)
+                                                  .bodyMedium
+                                                  .override(
+                                                    fontFamily:
+                                                        FlutterFlowTheme.of(
+                                                                context)
+                                                            .bodyMediumFamily,
+                                                    color:
+                                                        FlutterFlowTheme.of(
+                                                                context)
+                                                            .info,
+                                                    fontSize: 11.0,
+                                                    letterSpacing: 0.0,
+                                                    useGoogleFonts:
+                                                        !FlutterFlowTheme.of(
+                                                                context)
+                                                            .bodyMediumIsCustom,
+                                                  ),
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                                ]
-                                    .divide(const SizedBox(height: 4.0))
-                                    .around(const SizedBox(height: 4.0)),
+                                      ],
+                                    ),
+                                  ]
+                                      .divide(const SizedBox(height: 4.0))
+                                      .around(const SizedBox(height: 4.0)),
+                                ),
                               ),
                             ),
                           ]
@@ -1457,7 +1494,12 @@ class _ListViWidgetState extends State<ListViWidget>
     ),
 
   title: Text(
-    '${FFAppState().naimmdenh}- ${FFAppState().naimvillatext}',
+    [
+      FFAppState().naimmdenh.trim(),
+      FFAppState().naimvillatext.trim(),
+    ].where((e) => e.isNotEmpty).join(' - '),
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
     style: FlutterFlowTheme.of(context).labelLarge.override(
       fontFamily: FlutterFlowTheme.of(context).labelLargeFamily,
       color: FlutterFlowTheme.of(context).secondaryBackground,
@@ -1542,51 +1584,39 @@ class _ListViWidgetState extends State<ListViWidget>
                                                   mainAxisAlignment:
                                                       MainAxisAlignment.center,
                                                   children: [
-                                                    Padding(
-                                                      padding:
-                                                          const EdgeInsetsDirectional
-                                                              .fromSTEB(16.0,
-                                                              0.0, 16.0, 0.0),
-                                                      child: Text(
-                                                        '${FFLocalizations.of(context).getVariableText(
-                                                          enText:
-                                                              'Added Destinations: ',
-                                                          arText:
-                                                              'destinations_added_label'.tr(),
-                                                          zh_HansText:
-                                                              'Added Destinations: ',
-                                                          trText:
-                                                              'Added Destinations: ',
-                                                          urText:
-                                                              'Added Destinations: ',
-                                                          ruText:
-                                                              'Added Destinations: ',
-                                                          azText:
-                                                              'Added Destinations: ',
-                                                          kaText:
-                                                              'Added Destinations: ',
-                                                        )} ${FFAppState().addcart.toString()} ',
-                                                        style:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .labelLarge
-                                                                .override(
-                                                                  fontFamily: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .labelLargeFamily,
-                                                                  color: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .secondaryBackground,
-                                                                  letterSpacing:
-                                                                      0.0,
-                                                                  useGoogleFonts:
-                                                                      !FlutterFlowTheme.of(
-                                                                              context)
-                                                                          .labelLargeIsCustom,
-                                                                ),
-                                                      ).touryPageAnim(
-                                                          animationsMap[
-                                                              'textOnPageLoadAnimation1']),
+                                                    Expanded(
+                                                      child: Padding(
+                                                        padding:
+                                                            const EdgeInsetsDirectional
+                                                                .fromSTEB(16.0,
+                                                                0.0, 8.0, 0.0),
+                                                        child: Text(
+                                                          '${'destinations_added_label'.tr()} ${FFAppState().addcart}',
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style: FlutterFlowTheme
+                                                                  .of(context)
+                                                              .labelLarge
+                                                              .override(
+                                                                fontFamily:
+                                                                    FlutterFlowTheme.of(
+                                                                            context)
+                                                                        .labelLargeFamily,
+                                                                color: FlutterFlowTheme.of(
+                                                                        context)
+                                                                    .secondaryBackground,
+                                                                letterSpacing:
+                                                                    0.0,
+                                                                useGoogleFonts:
+                                                                    !FlutterFlowTheme.of(
+                                                                            context)
+                                                                        .labelLargeIsCustom,
+                                                              ),
+                                                        ).touryPageAnim(
+                                                            animationsMap[
+                                                                'textOnPageLoadAnimation1']),
+                                                      ),
                                                     ),
                                                     FFButtonWidget(
                                                       onPressed: () async {
@@ -1783,96 +1813,113 @@ class _ListViWidgetState extends State<ListViWidget>
                                                           const EdgeInsetsDirectional
                                                               .fromSTEB(0.0,
                                                               12.0, 0.0, 0.0),
-                                                      child: Container(
-                                                        width: double.infinity,
-                                                        height: TouryLayout
-                                                            .landmarkAdCarouselHeight(
-                                                                context),
-                                                        decoration:
-                                                            BoxDecoration(
-                                                          color: FlutterFlowTheme
-                                                                  .of(context)
-                                                              .secondaryBackground,
-                                                        ),
-                                                        child: Builder(
+                                                      child: Builder(
                                                           builder: (context) {
+                                                            final featured =
+                                                                touryFilterLandmarksForUi(
+                                                              listViMkanRecordList
+                                                                  .where((r) =>
+                                                                      r.asAds),
+                                                              touryContentLocaleFromContext(
+                                                                  context),
+                                                            );
+                                                            // إن لم تُعلَّم معالم كإعلانات، اعرض أول عناصر القرية أعلى الشاشة.
                                                             final listViewMkanRecordList =
-                                                                listViMkanRecordList
-                                                                    .where((r) =>
-                                                                        r.asAds)
-                                                                    .toList();
+                                                                featured
+                                                                        .isNotEmpty
+                                                                    ? featured
+                                                                    : touryFilterLandmarksForUi(
+                                                                        listViMkanRecordList
+                                                                            .take(8),
+                                                                        touryContentLocaleFromContext(
+                                                                            context),
+                                                                      );
                                                             if (listViewMkanRecordList
                                                                 .isEmpty) {
                                                               return const SizedBox
                                                                   .shrink();
                                                             }
 
-                                                            return ListView
-                                                                .builder(
-                                                              padding:
-                                                                  const EdgeInsetsDirectional
-                                                                      .fromSTEB(
-                                                                      16.0,
-                                                                      1.0,
-                                                                      16.0,
-                                                                      1.0),
-                                                              primary: false,
-                                                              scrollDirection:
-                                                                  Axis.horizontal,
-                                                              itemCount:
-                                                                  listViewMkanRecordList
-                                                                      .length,
-                                                              itemBuilder: (context,
-                                                                  listViewIndex) {
-                                                                final listViewMkanRecord =
-                                                                    listViewMkanRecordList[
-                                                                        listViewIndex];
-                                                                return Padding(
-                                                                  padding:
-                                                                      EdgeInsetsDirectional
-                                                                          .fromSTEB(
+                                                            return Container(
+                                                              width: double
+                                                                  .infinity,
+                                                              height: TouryLayout
+                                                                  .landmarkAdCarouselHeight(
+                                                                      context),
+                                                              decoration:
+                                                                  BoxDecoration(
+                                                                color: FlutterFlowTheme
+                                                                        .of(context)
+                                                                    .secondaryBackground,
+                                                              ),
+                                                              child: ListView
+                                                                  .builder(
+                                                                padding:
+                                                                    const EdgeInsetsDirectional
+                                                                        .fromSTEB(
+                                                                        16.0,
+                                                                        1.0,
+                                                                        16.0,
+                                                                        1.0),
+                                                                primary: false,
+                                                                scrollDirection:
+                                                                    Axis
+                                                                        .horizontal,
+                                                                itemCount:
+                                                                    listViewMkanRecordList
+                                                                        .length,
+                                                                itemBuilder: (context,
+                                                                    listViewIndex) {
+                                                                  final listViewMkanRecord =
+                                                                      listViewMkanRecordList[
+                                                                          listViewIndex];
+                                                                  return Padding(
+                                                                    padding:
+                                                                        EdgeInsetsDirectional
+                                                                            .fromSTEB(
                                                                       TouryLayout.pagePadding(context).left,
                                                                       6.0,
                                                                       0.0,
-                                                                      6.0),
-                                                                  child:
-                                                                      Container(
-                                                                    width:
-                                                                        TouryLayout.landmarkAdCardWidth(context),
-                                                                    height:
-                                                                        TouryLayout.landmarkAdCardHeight(context),
-                                                                    clipBehavior:
-                                                                        Clip.antiAlias,
-                                                                    decoration:
-                                                                        BoxDecoration(
-                                                                      color: FlutterFlowTheme.of(
-                                                                              context)
-                                                                          .secondaryBackground,
-                                                                      boxShadow: const [
-                                                                        BoxShadow(
-                                                                          blurRadius:
-                                                                              8.0,
-                                                                          color:
-                                                                              Color(0x230F1113),
-                                                                          offset:
-                                                                              Offset(
-                                                                            0.0,
-                                                                            4.0,
-                                                                          ),
-                                                                        )
-                                                                      ],
-                                                                      borderRadius:
-                                                                          BorderRadius.circular(
-                                                                              12.0),
-                                                                      border:
-                                                                          Border
-                                                                              .all(
-                                                                        color: FlutterFlowTheme.of(context)
-                                                                            .primaryBackground,
-                                                                        width:
-                                                                            1.0,
-                                                                      ),
+                                                                      6.0,
                                                                     ),
+                                                                    child:
+                                                                        Container(
+                                                                      width:
+                                                                          TouryLayout.landmarkAdCardWidth(context),
+                                                                      height:
+                                                                          TouryLayout.landmarkAdCardHeight(context),
+                                                                      clipBehavior:
+                                                                          Clip.antiAlias,
+                                                                      decoration:
+                                                                          BoxDecoration(
+                                                                        color: FlutterFlowTheme.of(
+                                                                                context)
+                                                                            .secondaryBackground,
+                                                                        boxShadow: const [
+                                                                          BoxShadow(
+                                                                            blurRadius:
+                                                                                8.0,
+                                                                            color:
+                                                                                Color(0x230F1113),
+                                                                            offset:
+                                                                                Offset(
+                                                                              0.0,
+                                                                              4.0,
+                                                                            ),
+                                                                          )
+                                                                        ],
+                                                                        borderRadius:
+                                                                            BorderRadius.circular(
+                                                                                12.0),
+                                                                        border:
+                                                                            Border
+                                                                                .all(
+                                                                          color: FlutterFlowTheme.of(context)
+                                                                              .primaryBackground,
+                                                                          width:
+                                                                              1.0,
+                                                                        ),
+                                                                      ),
                                                                     child:
                                                                         Column(
                                                                       mainAxisSize:
@@ -1901,7 +1948,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                   ParamType.DocumentReference,
                                                                                 ),
                                                                                 'textnaim': serializeParam(
-                                                                                  listViewMkanRecord.naim,
+                                                                                  touryMkanName(context, listViewMkanRecord),
                                                                                   ParamType.String,
                                                                                 ),
                                                                               }.withoutNulls,
@@ -1925,7 +1972,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                               img2: listViewMkanRecord.img2,
                                                                               img3: listViewMkanRecord.img3,
                                                                               documentId: listViewMkanRecord.reference.id,
-                                                                              placeName: listViewMkanRecord.naim,
+                                                                              placeName: touryMkanName(context, listViewMkanRecord),
                                                                               latitude: listViewMkanRecord.location?.latitude,
                                                                               longitude: listViewMkanRecord.location?.longitude,
                                                                               width: double.infinity,
@@ -1969,14 +2016,14 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                             ParamType.DocumentReference,
                                                                                           ),
                                                                                           'textnaim': serializeParam(
-                                                                                            listViewMkanRecord.naim,
+                                                                                            touryMkanName(context, listViewMkanRecord),
                                                                                             ParamType.String,
                                                                                           ),
                                                                                         }.withoutNulls,
                                                                                       );
                                                                                     },
                                                                                     child: Text(
-                                                                                      listViewMkanRecord.naim,
+                                                                                      touryMkanName(context, listViewMkanRecord),
                                                                                       maxLines: 2,
                                                                                       overflow: TextOverflow.ellipsis,
                                                                                       style: FlutterFlowTheme.of(context).bodyLarge.override(
@@ -2041,7 +2088,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                       } else {
                                                                                         FFAppState().addcart = FFAppState().addcart + 1;
                                                                                         FFAppState().addToCartmkss(AmaknCostmStruct(
-                                                                                          naim: listViewMkanRecord.naim,
+                                                                                          naim: touryMkanName(context, listViewMkanRecord),
                                                                                           textivill: '${FFAppState().naimdolh}- ${FFAppState().naimvillatext}',
                                                                                           loceshn: listViewMkanRecord.location,
                                                                                           revmkan: listViewMkanRecord.reference,
@@ -2052,11 +2099,11 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                           return "$var1 $var2";
                                                                                         }(FFAppState().textallAlmdn, FFAppState().naimvillatext);
                                                                                         FFAppState().addToMkan(listViewMkanRecord.reference);
-                                                                                        safeSetState(() {});
+                                                                                        _refreshCartBadgeDeferred();
                                                                                         ScaffoldMessenger.of(context).showSnackBar(
                                                                                           SnackBar(
                                                                                             content: Text(
-                                                                                              'landmark_added_success'.tr(namedArgs: {'name': listViewMkanRecord.naim}),
+                                                                                              'landmark_added_success'.tr(namedArgs: {'name': touryMkanName(context, listViewMkanRecord)}),
                                                                                               style: FlutterFlowTheme.of(context).labelMedium.override(
                                                                                                     fontFamily: FlutterFlowTheme.of(context).labelMediumFamily,
                                                                                                     color: FlutterFlowTheme.of(context).secondaryBackground,
@@ -2102,7 +2149,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                       } else {
                                                                                         FFAppState().addcart = FFAppState().addcart + 1;
                                                                                         FFAppState().addToCartmkss(AmaknCostmStruct(
-                                                                                          naim: listViewMkanRecord.naim,
+                                                                                          naim: touryMkanName(context, listViewMkanRecord),
                                                                                           textivill: '${FFAppState().naimdolh}- ${FFAppState().naimvillatext}',
                                                                                           loceshn: listViewMkanRecord.location,
                                                                                           revmkan: listViewMkanRecord.reference,
@@ -2113,11 +2160,11 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                           return "$var1 $var2";
                                                                                         }(FFAppState().textallAlmdn, FFAppState().naimvillatext);
                                                                                         FFAppState().addToMkan(listViewMkanRecord.reference);
-                                                                                        safeSetState(() {});
+                                                                                        _refreshCartBadgeDeferred();
                                                                                         ScaffoldMessenger.of(context).showSnackBar(
                                                                                           SnackBar(
                                                                                             content: Text(
-                                                                                              'landmark_added_success'.tr(namedArgs: {'name': listViewMkanRecord.naim}),
+                                                                                              'landmark_added_success'.tr(namedArgs: {'name': touryMkanName(context, listViewMkanRecord)}),
                                                                                               style: FlutterFlowTheme.of(context).labelMedium.override(
                                                                                                     fontFamily: FlutterFlowTheme.of(context).labelMediumFamily,
                                                                                                     color: FlutterFlowTheme.of(context).secondaryBackground,
@@ -2166,11 +2213,11 @@ class _ListViWidgetState extends State<ListViWidget>
                                                               },
                                                             ).touryPageAnim(
                                                                 animationsMap[
-                                                                    'listViewOnPageLoadAnimation1']);
+                                                                    'listViewOnPageLoadAnimation1']),
+                                                              );
                                                           },
                                                         ),
                                                       ),
-                                                    ),
                                                     Column(
                                                       mainAxisSize:
                                                           MainAxisSize.max,
@@ -2184,7 +2231,8 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                   MainAxisSize
                                                                       .max,
                                                               children: [
-                                                                Padding(
+                                                                Expanded(
+                                                                  child: Padding(
                                                                   padding:
                                                                       const EdgeInsetsDirectional
                                                                           .fromSTEB(
@@ -2194,6 +2242,10 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                           0.0),
                                                                   child: Text(
                                                                    "Tourist landmarks".tr(),
+                                                                    maxLines: 1,
+                                                                    overflow:
+                                                                        TextOverflow
+                                                                            .ellipsis,
                                                                     style: FlutterFlowTheme.of(
                                                                             context)
                                                                         .labelLarge
@@ -2212,6 +2264,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                   ).touryPageAnim(
                                                                       animationsMap[
                                                                           'textOnPageLoadAnimation4']),
+                                                                ),
                                                                 ),
                                                               ],
                                                             ),
@@ -2233,84 +2286,24 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                 child:
                                                                     FlutterFlowChoiceChips(
                                                                   options: [
+                                                                    ChipData('landmark_cat_all'.tr(), Icons.density_small),
                                                                     ChipData(
-                                                                        FFLocalizations.of(context)
-                                                                            .getText(
-                                                                          '0gjhqz6e' /* الكل */,
-                                                                        ),
-                                                                        Icons
-                                                                            .density_small),
-                                                                    ChipData(
-                                                                   "معالم دينية",
+                                                                   'landmark_cat_religious'.tr(),
                                                                     Icons
                                                                         .tour_outlined),
-                                                                             ChipData(
-                                                                        FFLocalizations.of(context)
-                                                                            .getText(
-                                                                          '1k6b2ubh' /* أماكن ترفيهية */,
-                                                                        ),
-                                                                        Icons
-                                                                            .sentiment_satisfied_rounded),
-                                                                    ChipData(
-                                                                        FFLocalizations.of(context)
-                                                                            .getText(
-                                                                          'kmon2zgt' /* معالم سياحية */,
-                                                                        ),
-                                                                        Icons
-                                                                            .restaurant),
-                                                                    ChipData(
-                                                                        FFLocalizations.of(context)
-                                                                            .getText(
-                                                                          'tnfmb52e' /* مقهى */,
-                                                                        ),
-                                                                        Icons
-                                                                            .coffee_outlined),
+                                                                             ChipData('landmark_cat_entertainment'.tr(), Icons.sentiment_satisfied_rounded),
+                                                                    ChipData('landmark_cat_tourism'.tr(), Icons.restaurant),
+                                                                    ChipData('landmark_cat_cafe'.tr(), Icons.coffee_outlined),
                                                                             ChipData(
-                                                                       "معالم تاريخية",
+                                                                       'landmark_cat_historical'.tr(),
                                                                         Icons
                                                                             .place_sharp),
-                                                                    ChipData(
-                                                                        FFLocalizations.of(context)
-                                                                            .getText(
-                                                                          '5p4hgnha' /* أماكن سياحية */,
-                                                                        ),
-                                                                        Icons
-                                                                            .place_sharp),
-                                                                    ChipData(
-                                                                        FFLocalizations.of(context)
-                                                                            .getText(
-                                                                          'f6lkp6ha' /* أسواق */,
-                                                                        ),
-                                                                        Icons
-                                                                            .shopping_cart_sharp),
-                                                                    ChipData(
-                                                                        FFLocalizations.of(context)
-                                                                            .getText(
-                                                                          'ek6uzd9t' /* جولة برية */,
-                                                                        ),
-                                                                        Icons
-                                                                            .forest_outlined),
-                                                                    ChipData(
-                                                                        FFLocalizations.of(context)
-                                                                            .getText(
-                                                                          'icj3jzeb' /* جولة بحرية */,
-                                                                        ),
-                                                                        Icons
-                                                                            .support),
-                                                                    ChipData(
-                                                                        FFLocalizations.of(context)
-                                                                            .getText(
-                                                                          'gpd0piir' /* فنادق */,
-                                                                        ),
-                                                                        Icons
-                                                                            .hotel_sharp),
-                                                                    ChipData(
-                                                                        FFLocalizations.of(context)
-                                                                            .getText(
-                                                                          '6jn5bghr' /* مطاعم */,
-                                                                        ),
-                                                                        Icons
-                                                                            .fastfood_rounded)
+                                                                    ChipData('landmark_cat_tourist_places'.tr(), Icons.place_sharp),
+                                                                    ChipData('landmark_cat_markets'.tr(), Icons.shopping_cart_sharp),
+                                                                    ChipData('landmark_cat_desert'.tr(), Icons.forest_outlined),
+                                                                    ChipData('landmark_cat_sea'.tr(), Icons.support),
+                                                                    ChipData('landmark_cat_hotels'.tr(), Icons.hotel_sharp),
+                                                                    ChipData('landmark_cat_restaurants'.tr(), Icons.fastfood_rounded)
                                                                   ],
                                                                   onChanged:
                                                                       (val) async {
@@ -2398,11 +2391,8 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                           List<
                                                                               String>>(
                                                                     [
-                                                                      FFLocalizations.of(
-                                                                              context)
-                                                                          .getText(
-                                                                        'jzw6suss' /* الكل */,
-                                                                      )
+                                                                      'landmark_cat_all'
+                                                                          .tr(),
                                                                     ],
                                                                   ),
                                                                   wrapped:
@@ -2503,9 +2493,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                     fontSize: 11.0,
                                                                                     letterSpacing: 0.0,
                                                                                   ),
-                                                                              hintText: FFLocalizations.of(context).getText(
-                                                                                '6bdi3tuo' /* Looking for a teacher */,
-                                                                              ),
+                                                                              hintText: 'landmark_search_hint'.tr(),
                                                                               hintStyle: FlutterFlowTheme.of(context).labelMedium.override(
                                                                                     fontFamily: 'cairo',
                                                                                     fontSize: 11.0,
@@ -2703,8 +2691,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                           ),
                                                         ),
                                                       ),
-                                                    if ((_model.choiceChipsValue ==
-                                                            'filter_all'.tr()) &&
+                                                    if ((TouryLandmarkCategories.isAll(_model.choiceChipsValue)) &&
                                                         (_model.sser == false))
                                                       Padding(
                                                         padding:
@@ -2831,7 +2818,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                             ),
                                                                             'textnaim':
                                                                                 serializeParam(
-                                                                              listViewAllMkanRecord.naim,
+                                                                              touryMkanName(context, listViewAllMkanRecord),
                                                                               ParamType.String,
                                                                             ),
                                                                           }.withoutNulls,
@@ -2860,7 +2847,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                 img2: listViewAllMkanRecord.img2,
                                                                                 img3: listViewAllMkanRecord.img3,
                                                                                 documentId: listViewAllMkanRecord.reference.id,
-                                                                                placeName: listViewAllMkanRecord.naim,
+                                                                                placeName: touryMkanName(context, listViewAllMkanRecord),
                                                                                 latitude: listViewAllMkanRecord.location?.latitude,
                                                                                 longitude: listViewAllMkanRecord.location?.longitude,
                                                                                 width: double.infinity,
@@ -2886,7 +2873,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                     crossAxisAlignment: CrossAxisAlignment.start,
                                                                                     children: [
                                                                                       Text(
-                                                                                        listViewAllMkanRecord.naim,
+                                                                                        touryMkanName(context, listViewAllMkanRecord),
                                                                                         maxLines: 2,
                                                                                         overflow: TextOverflow.ellipsis,
                                                                                         style: FlutterFlowTheme.of(context).bodyLarge.override(
@@ -2942,7 +2929,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                     } else {
                                                                                       FFAppState().addcart = FFAppState().addcart + 1;
                                                                                       FFAppState().addToCartmkss(AmaknCostmStruct(
-                                                                                        naim: listViewAllMkanRecord.naim,
+                                                                                        naim: touryMkanName(context, listViewAllMkanRecord),
                                                                                         textivill: '${FFAppState().naimdolh}- ${FFAppState().naimvillatext}',
                                                                                         loceshn: listViewAllMkanRecord.location,
                                                                                         revmkan: listViewAllMkanRecord.reference,
@@ -2953,11 +2940,11 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                         return "$var1 $var2";
                                                                                       }(FFAppState().textallAlmdn, FFAppState().naimvillatext);
                                                                                       FFAppState().addToMkan(listViewAllMkanRecord.reference);
-                                                                                      safeSetState(() {});
+                                                                                      _refreshCartBadgeDeferred();
                                                                                       ScaffoldMessenger.of(context).showSnackBar(
                                                                                         SnackBar(
                                                                                           content: Text(
-                                                                                            'landmark_added_success'.tr(namedArgs: {'name': listViewAllMkanRecord.naim}),
+                                                                                            'landmark_added_success'.tr(namedArgs: {'name': touryMkanName(context, listViewAllMkanRecord)}),
                                                                                             style: FlutterFlowTheme.of(context).labelMedium.override(
                                                                                                   fontFamily: FlutterFlowTheme.of(context).labelMediumFamily,
                                                                                                   color: FlutterFlowTheme.of(context).secondaryBackground,
@@ -3020,7 +3007,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                               } else {
                                                                                                 FFAppState().addcart = FFAppState().addcart + 1;
                                                                                                 FFAppState().addToCartmkss(AmaknCostmStruct(
-                                                                                                  naim: listViewAllMkanRecord.naim,
+                                                                                                  naim: touryMkanName(context, listViewAllMkanRecord),
                                                                                                   textivill: '${FFAppState().naimdolh}- ${FFAppState().naimvillatext}',
                                                                                                   loceshn: listViewAllMkanRecord.location,
                                                                                                   revmkan: listViewAllMkanRecord.reference,
@@ -3031,11 +3018,11 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                                   return "$var1 $var2";
                                                                                                 }(FFAppState().textallAlmdn, FFAppState().naimvillatext);
                                                                                                 FFAppState().addToMkan(listViewAllMkanRecord.reference);
-                                                                                                safeSetState(() {});
+                                                                                                _refreshCartBadgeDeferred();
                                                                                                 ScaffoldMessenger.of(context).showSnackBar(
                                                                                                   SnackBar(
                                                                                                     content: Text(
-                                                                                                      'landmark_added_success'.tr(namedArgs: {'name': listViewAllMkanRecord.naim}),
+                                                                                                      'landmark_added_success'.tr(namedArgs: {'name': touryMkanName(context, listViewAllMkanRecord)}),
                                                                                                       style: FlutterFlowTheme.of(context).labelMedium.override(
                                                                                                             fontFamily: FlutterFlowTheme.of(context).labelMediumFamily,
                                                                                                             color: FlutterFlowTheme.of(context).secondaryBackground,
@@ -3092,8 +3079,9 @@ class _ListViWidgetState extends State<ListViWidget>
                                                           },
                                                         ),
                                                       ),
-                                                    if ((_model.choiceChipsValue !=
-                                                            'filter_all'.tr()) &&
+                                                    if ((!TouryLandmarkCategories
+                                                            .isAll(_model
+                                                                .choiceChipsValue)) &&
                                                         (_model.sser == false))
                                                       Padding(
                                                         padding:
@@ -3106,11 +3094,14 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                 _model
                                                                     .choiceChipsValue;
                                                             final listViewMkanRecordList =
-                                                                listViMkanRecordList
-                                                                    .where((r) =>
-                                                                        r.tsnef ==
-                                                                        category)
-                                                                    .toList();
+                                                                touryFilterLandmarksForUi(
+                                                              listViMkanRecordList.where((r) =>
+                                                                  TouryLandmarkCategories.matchesTsnef(
+                                                                    r.tsnef,
+                                                                    category,
+                                                                  )),
+                                                              touryContentLocaleFromContext(context),
+                                                            );
 
                                                             return ListView
                                                                 .builder(
@@ -3221,7 +3212,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                             ),
                                                                             'textnaim':
                                                                                 serializeParam(
-                                                                              listViewMkanRecord.naim,
+                                                                              touryMkanName(context, listViewMkanRecord),
                                                                               ParamType.String,
                                                                             ),
                                                                           }.withoutNulls,
@@ -3250,7 +3241,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                 img2: listViewMkanRecord.img2,
                                                                                 img3: listViewMkanRecord.img3,
                                                                                 documentId: listViewMkanRecord.reference.id,
-                                                                                placeName: listViewMkanRecord.naim,
+                                                                                placeName: touryMkanName(context, listViewMkanRecord),
                                                                                 latitude: listViewMkanRecord.location?.latitude,
                                                                                 longitude: listViewMkanRecord.location?.longitude,
                                                                                 width: double.infinity,
@@ -3276,7 +3267,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                     crossAxisAlignment: CrossAxisAlignment.start,
                                                                                     children: [
                                                                                       Text(
-                                                                                        listViewMkanRecord.naim,
+                                                                                        touryMkanName(context, listViewMkanRecord),
                                                                                         maxLines: 2,
                                                                                         overflow: TextOverflow.ellipsis,
                                                                                         style: FlutterFlowTheme.of(context).bodyLarge.override(
@@ -3332,7 +3323,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                     } else {
                                                                                       FFAppState().addcart = FFAppState().addcart + 1;
                                                                                       FFAppState().addToCartmkss(AmaknCostmStruct(
-                                                                                        naim: listViewMkanRecord.naim,
+                                                                                        naim: touryMkanName(context, listViewMkanRecord),
                                                                                         textivill: '${FFAppState().naimdolh}- ${FFAppState().naimvillatext}',
                                                                                         loceshn: listViewMkanRecord.location,
                                                                                         revmkan: listViewMkanRecord.reference,
@@ -3343,11 +3334,11 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                         return "$var1 $var2";
                                                                                       }(FFAppState().textallAlmdn, FFAppState().naimvillatext);
                                                                                       FFAppState().addToMkan(listViewMkanRecord.reference);
-                                                                                      safeSetState(() {});
+                                                                                      _refreshCartBadgeDeferred();
                                                                                       ScaffoldMessenger.of(context).showSnackBar(
                                                                                         SnackBar(
                                                                                           content: Text(
-                                                                                            'landmark_added_success'.tr(namedArgs: {'name': listViewMkanRecord.naim}),
+                                                                                            'landmark_added_success'.tr(namedArgs: {'name': touryMkanName(context, listViewMkanRecord)}),
                                                                                             style: FlutterFlowTheme.of(context).labelMedium.override(
                                                                                                   fontFamily: FlutterFlowTheme.of(context).labelMediumFamily,
                                                                                                   color: FlutterFlowTheme.of(context).secondaryBackground,
@@ -3394,7 +3385,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                             onPressed: () async {
                                                                                               FFAppState().addcart = FFAppState().addcart + 1;
                                                                                               FFAppState().addToCartmkss(AmaknCostmStruct(
-                                                                                                naim: listViewMkanRecord.naim,
+                                                                                                naim: touryMkanName(context, listViewMkanRecord),
                                                                                                 textivill: '${FFAppState().naimdolh}- ${FFAppState().naimvillatext}',
                                                                                                 loceshn: listViewMkanRecord.location,
                                                                                               ));
@@ -3405,7 +3396,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                               ScaffoldMessenger.of(context).showSnackBar(
                                                                                                 SnackBar(
                                                                                                   content: Text(
-                                                                                                    'landmark_added_success'.tr(namedArgs: {'name': listViewMkanRecord.naim}),
+                                                                                                    'landmark_added_success'.tr(namedArgs: {'name': touryMkanName(context, listViewMkanRecord)}),
                                                                                                     style: FlutterFlowTheme.of(context).labelMedium.override(
                                                                                                           fontFamily: FlutterFlowTheme.of(context).labelMediumFamily,
                                                                                                           color: FlutterFlowTheme.of(context).secondaryBackground,
@@ -3560,7 +3551,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                             ),
                                                                             'textnaim':
                                                                                 serializeParam(
-                                                                              ssItem.naim,
+                                                                              touryMkanName(context, ssItem),
                                                                               ParamType.String,
                                                                             ),
                                                                           }.withoutNulls,
@@ -3589,7 +3580,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                 img2: ssItem.img2,
                                                                                 img3: ssItem.img3,
                                                                                 documentId: ssItem.reference.id,
-                                                                                placeName: ssItem.naim,
+                                                                                placeName: touryMkanName(context, ssItem),
                                                                                 latitude: ssItem.location?.latitude,
                                                                                 longitude: ssItem.location?.longitude,
                                                                                 width: double.infinity,
@@ -3615,7 +3606,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                     crossAxisAlignment: CrossAxisAlignment.start,
                                                                                     children: [
                                                                                       Text(
-                                                                                        ssItem.naim,
+                                                                                        touryMkanName(context, ssItem),
                                                                                         maxLines: 2,
                                                                                         overflow: TextOverflow.ellipsis,
                                                                                         style: FlutterFlowTheme.of(context).bodyLarge.override(
@@ -3671,7 +3662,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                     } else {
                                                                                       FFAppState().addcart = FFAppState().addcart + 1;
                                                                                       FFAppState().addToCartmkss(AmaknCostmStruct(
-                                                                                        naim: ssItem.naim,
+                                                                                        naim: touryMkanName(context, ssItem),
                                                                                         textivill: '${FFAppState().naimdolh}- ${FFAppState().naimvillatext}',
                                                                                         loceshn: ssItem.location,
                                                                                         revmkan: ssItem.reference,
@@ -3682,11 +3673,11 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                         return "$var1 $var2";
                                                                                       }(FFAppState().textallAlmdn, FFAppState().naimvillatext);
                                                                                       FFAppState().addToMkan(ssItem.reference);
-                                                                                      safeSetState(() {});
+                                                                                      _refreshCartBadgeDeferred();
                                                                                       ScaffoldMessenger.of(context).showSnackBar(
                                                                                         SnackBar(
                                                                                           content: Text(
-                                                                                            'landmark_added_success'.tr(namedArgs: {'name': ssItem.naim}),
+                                                                                            'landmark_added_success'.tr(namedArgs: {'name': touryMkanName(context, ssItem)}),
                                                                                             style: FlutterFlowTheme.of(context).labelMedium.override(
                                                                                                   fontFamily: FlutterFlowTheme.of(context).labelMediumFamily,
                                                                                                   color: FlutterFlowTheme.of(context).secondaryBackground,
@@ -3733,7 +3724,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                             onPressed: () async {
                                                                                               FFAppState().addcart = FFAppState().addcart + 1;
                                                                                               FFAppState().addToCartmkss(AmaknCostmStruct(
-                                                                                                naim: ssItem.naim,
+                                                                                                naim: touryMkanName(context, ssItem),
                                                                                                 textivill: '${FFAppState().naimdolh}- ${FFAppState().naimvillatext}',
                                                                                                 loceshn: ssItem.location,
                                                                                               ));
@@ -3744,7 +3735,7 @@ class _ListViWidgetState extends State<ListViWidget>
                                                                                               ScaffoldMessenger.of(context).showSnackBar(
                                                                                                 SnackBar(
                                                                                                   content: Text(
-                                                                                                    'landmark_added_success'.tr(namedArgs: {'name': ssItem.naim}),
+                                                                                                    'landmark_added_success'.tr(namedArgs: {'name': touryMkanName(context, ssItem)}),
                                                                                                     style: FlutterFlowTheme.of(context).labelMedium.override(
                                                                                                           fontFamily: FlutterFlowTheme.of(context).labelMediumFamily,
                                                                                                           color: FlutterFlowTheme.of(context).secondaryBackground,

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:ara_oatan_app/gen_l10n/app_localizations.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'auth/firebase_auth/firebase_user_provider.dart';
@@ -22,11 +25,11 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '/core/app_design_system.dart';
 import '/core/toury_firestore_cache.dart';
 import '/core/toury_locale_loader.dart';
+import '/core/toury_location_service.dart';
 import '/core/toury_resolve_locale.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
-import 'wallet/screens/walletscreen.dart';
 
-const _supportedAppLocales = tourySupportedLocales;
+late final List<Locale> _supportedAppLocales;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,16 +43,18 @@ void main() async {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_outline, size: 48, color: Color(0xFFF83B46)),
+                const Icon(Icons.error_outline,
+                    size: 48, color: Color(0xFFF83B46)),
                 const SizedBox(height: 16),
                 Text(
-                  'An unexpected error occurred',
+                  'unexpected_error_title'.tr(),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Please restart the app or return to the home screen.',
+                Text(
+                  'unexpected_error_msg'.tr(),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -69,6 +74,18 @@ void main() async {
   }
 
   await EasyLocalization.ensureInitialized();
+  // Ensure Cyrillic + Kyrgyz glyphs (ң ө ү) via Noto Sans fallback family.
+  GoogleFonts.config.allowRuntimeFetching = true;
+  try {
+    await GoogleFonts.pendingFonts([
+      GoogleFonts.notoSans(),
+      GoogleFonts.notoSans(fontWeight: FontWeight.w600),
+    ]);
+  } catch (e) {
+    debugPrint('Noto Sans preload skipped: $e');
+  }
+  _supportedAppLocales = await touryDiscoverSupportedLocales();
+  FFLocalizations.configureLanguages(_supportedAppLocales);
   GoRouter.optionURLReflectsImperativeAPIs = true;
   usePathUrlStrategy();
 
@@ -78,11 +95,10 @@ void main() async {
     FFLocalizations.initialize(),
   ]);
 
-  final startupLocale = touryResolveStartupLocale();
+  final startupLocale = touryResolveStartupLocale(_supportedAppLocales);
   try {
     if (startupLocale != touryFallbackLocale) {
-      await const TouryCachedAssetLoader()
-          .load('assets/langs', startupLocale);
+      await const TouryCachedAssetLoader().load('assets/langs', startupLocale);
     }
   } catch (e) {
     debugPrint(
@@ -94,9 +110,9 @@ void main() async {
   );
 
   // Play Integrity لا يعمل في APK المُثبّت يدوياً خارج Play Store.
-  // فعّل App Check عند النشر: flutter run --dart-define=ENABLE_FIREBASE_APP_CHECK=true
-  const enableFirebaseAppCheck =
-      bool.fromEnvironment('ENABLE_FIREBASE_APP_CHECK');
+  const enableFirebaseAppCheck = bool.fromEnvironment(
+      'ENABLE_FIREBASE_APP_CHECK',
+      defaultValue: kReleaseMode);
   if (enableFirebaseAppCheck && !kDebugMode) {
     await FirebaseAppCheck.instance.activate(
       androidProvider: AndroidProvider.playIntegrity,
@@ -169,7 +185,7 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
-    _locale = touryResolveStartupLocale();
+    _locale = touryResolveStartupLocale(_supportedAppLocales);
 
     _appStateNotifier = AppStateNotifier.instance;
     _router = createRouter(_appStateNotifier);
@@ -181,7 +197,7 @@ class _MyAppState extends State<MyApp> {
         araOatanAppFirebaseUserStream().listen(_appStateNotifier.update);
     _jwtSub = jwtTokenStream.listen((_) {});
     Future.delayed(
-      const Duration(milliseconds: 200),
+      const Duration(milliseconds: 1000),
       () => _appStateNotifier.stopShowingSplashImage(),
     );
     Future.delayed(const Duration(seconds: 4), () {
@@ -204,6 +220,7 @@ class _MyAppState extends State<MyApp> {
 
   void setLocale(String language) {
     final locale = createLocale(language);
+    unawaited(context.setLocale(locale));
     safeSetState(() => _locale = locale);
     FFLocalizations.storeLocale(language);
   }
@@ -223,8 +240,12 @@ class _MyAppState extends State<MyApp> {
           context,
         );
         // كاش الموقع والبيانات الثابتة بعد ظهور الشاشة الأولى.
-    Future<void>.delayed(const Duration(milliseconds: 900), () {
+        Future<void>.delayed(const Duration(milliseconds: 900), () async {
+          // Refresh persisted country/city labels to match UI locale (fixes
+          // Arabic geo names stuck in SharedPreferences under ky/ru/en).
+          await TouryLocationService.refreshStoredGeoLabels();
           unawaited(TouryLocationService.warmCache());
+          unawaited(TouryLocationService.syncPersistedLocationFromGps());
           TouryFirestoreCache.warmup();
         });
       });
@@ -239,30 +260,55 @@ class _MyAppState extends State<MyApp> {
         scrollBehavior: MyAppScrollBehavior(),
         builder: (context, child) {
           final mq = MediaQuery.of(context);
-          final scale = mq.textScaler.scale(1.0).clamp(0.85, 1.15);
-          return MediaQuery(
-            data: mq.copyWith(textScaler: TextScaler.linear(scale)),
+          final width = mq.size.width;
+          final height = mq.size.height;
+          var textScale = mq.textScaler.scale(1.0);
+          if (width < 360 || height < 640) {
+            textScale = textScale.clamp(0.88, 1.05);
+          } else if (width >= 900) {
+            textScale = textScale.clamp(0.95, 1.12);
+          } else {
+            textScale = textScale.clamp(0.9, 1.1);
+          }
+          final appChild = Directionality(
+            textDirection: _textDirectionForLocale(_locale ?? context.locale),
             child: child ?? const SizedBox.shrink(),
           );
+          return MediaQuery(
+            data: mq.copyWith(
+              textScaler: TextScaler.linear(textScale),
+            ),
+            child: appChild,
+          );
         },
-      locale: context.locale,
+        locale: _locale ?? context.locale,
         supportedLocales: context.supportedLocales,
         localizationsDelegates: [
-      ...context.localizationDelegates,
-      const FFLocalizationsDelegate(),
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-      const FallbackMaterialLocalizationDelegate(),
-      const FallbackCupertinoLocalizationDelegate(),
+          AppLocalizations.delegate,
+          ...context.localizationDelegates,
+          const FFLocalizationsDelegate(),
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          const FallbackMaterialLocalizationDelegate(),
+          const FallbackCupertinoLocalizationDelegate(),
         ],
-       
         theme: AppThemeBuilder.light(),
         darkTheme: AppThemeBuilder.dark(),
         themeMode: _themeMode,
         routerConfig: _router,
       ),
     );
+  }
+}
+
+ui.TextDirection _textDirectionForLocale(Locale locale) {
+  switch (locale.languageCode) {
+    case 'ar':
+    case 'ur':
+      return ui.TextDirection.rtl;
+    default:
+      return ui.TextDirection.ltr;
   }
 }
 
@@ -298,7 +344,6 @@ class _NavBarPageState extends State<NavBarPage> {
     _tabKeys = const [
       'demoD',
       'List22TaskOverviewResponsive',
-      'WalletPag',
       'Profile05',
     ];
     final initialIndex = _tabKeys.indexOf(_currentPageName);
@@ -313,8 +358,6 @@ class _NavBarPageState extends State<NavBarPage> {
         case 1:
           return const List22TaskOverviewResponsiveWidget();
         case 2:
-          return const WalletScreenWidget();
-        case 3:
           return const Profile05Widget();
         default:
           return const SizedBox.shrink();
@@ -364,11 +407,15 @@ class _NavBarPageState extends State<NavBarPage> {
             elevation: 0,
             selectedItemColor: TouryBrand.tealDark,
             unselectedItemColor: FlutterFlowTheme.of(context).secondaryText,
-            selectedFontSize: TouryLayout.isTablet(context) ? 13 : 12,
-            unselectedFontSize: TouryLayout.isCompact(context) ? 10 : 11,
             showSelectedLabels: true,
             showUnselectedLabels: true,
             type: BottomNavigationBarType.fixed,
+            selectedFontSize: TouryLayout.isTablet(context)
+                ? 13
+                : (TouryLayout.isNarrow(context) ? 10 : 11),
+            unselectedFontSize: TouryLayout.isTablet(context)
+                ? 12
+                : (TouryLayout.isNarrow(context) ? 9 : 10),
             items: <BottomNavigationBarItem>[
               BottomNavigationBarItem(
                 icon: _NavIcon(
@@ -396,20 +443,8 @@ class _NavBarPageState extends State<NavBarPage> {
               ),
               BottomNavigationBarItem(
                 icon: _NavIcon(
-                  icon: Icons.account_balance_wallet_rounded,
-                  selected: currentIndex == 2,
-                ),
-                activeIcon: const _NavIcon(
-                  icon: Icons.account_balance_wallet_rounded,
-                  selected: true,
-                ),
-                label: 'wallet_title'.tr(),
-                tooltip: '',
-              ),
-              BottomNavigationBarItem(
-                icon: _NavIcon(
                   icon: Icons.person_rounded,
-                  selected: currentIndex == 3,
+                  selected: currentIndex == 2,
                 ),
                 activeIcon: const _NavIcon(
                   icon: Icons.person_rounded,

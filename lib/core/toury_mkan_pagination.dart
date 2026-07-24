@@ -21,8 +21,15 @@ class TouryMkanPaginationController extends ChangeNotifier {
   bool isLoadingMore = false;
   bool hasMore = true;
   Object? lastError;
+  bool _disposed = false;
 
   String? get villagePath => _villageRef?.path;
+
+  void _notifySafe() {
+    if (!_disposed) {
+      notifyListeners();
+    }
+  }
 
   /// يربط القرية — يعرض الكاش فوراً إن وُجد.
   void bindVillage(DocumentReference? villageRef) {
@@ -43,7 +50,7 @@ class TouryMkanPaginationController extends ChangeNotifier {
       hasMore = cached.length >= pageSize;
       isLoading = false;
       isLoadingMore = false;
-      notifyListeners();
+      _notifySafe();
       unawaited(_refreshInitialFromNetwork(villageRef));
       return;
     }
@@ -53,11 +60,12 @@ class TouryMkanPaginationController extends ChangeNotifier {
     hasMore = true;
     isLoading = true;
     isLoadingMore = false;
-    notifyListeners();
+    _notifySafe();
     unawaited(loadInitial());
   }
 
   Future<void> loadInitial() async {
+    if (_disposed) return;
     final village = _villageRef;
     if (village == null) return;
 
@@ -68,7 +76,7 @@ class TouryMkanPaginationController extends ChangeNotifier {
 
     isLoading = true;
     lastError = null;
-    notifyListeners();
+    _notifySafe();
 
     try {
       await _fetchAndApplyFirstPage(village);
@@ -76,15 +84,19 @@ class TouryMkanPaginationController extends ChangeNotifier {
       lastError = e;
       debugPrint('TouryMkanPagination.loadInitial: $e\n$st');
     } finally {
-      isLoading = false;
-      notifyListeners();
+      if (!_disposed) {
+        isLoading = false;
+        _notifySafe();
+      }
     }
   }
 
   Future<void> _refreshInitialFromNetwork(DocumentReference village) async {
+    if (_disposed) return;
     try {
       await _fetchAndApplyFirstPage(village);
-      notifyListeners();
+      if (_disposed) return;
+      _notifySafe();
     } catch (e, st) {
       debugPrint('TouryMkanPagination.refresh: $e\n$st');
     }
@@ -94,7 +106,7 @@ class TouryMkanPaginationController extends ChangeNotifier {
     final snap = await _pageQuery(village).limit(pageSize).get(
           const GetOptions(source: Source.serverAndCache),
         );
-    if (_villageRef?.path != village.path) return;
+    if (_disposed || _villageRef?.path != village.path) return;
 
     items
       ..clear()
@@ -114,18 +126,22 @@ class TouryMkanPaginationController extends ChangeNotifier {
   }
 
   Future<void> loadMore() async {
+    if (_disposed) return;
     final village = _villageRef;
     if (village == null || !hasMore || isLoadingMore || isLoading) return;
     isLoadingMore = true;
     lastError = null;
-    notifyListeners();
+    _notifySafe();
 
     try {
       var query = _pageQuery(village).limit(pageSize);
       if (_lastDoc != null) {
         query = query.startAfterDocument(_lastDoc!);
       }
-      final snap = await query.get();
+      final snap = await query.get(
+        const GetOptions(source: Source.serverAndCache),
+      );
+      if (_disposed) return;
       if (snap.docs.isEmpty) {
         hasMore = false;
       } else {
@@ -137,8 +153,10 @@ class TouryMkanPaginationController extends ChangeNotifier {
       lastError = e;
       debugPrint('TouryMkanPagination.loadMore: $e\n$st');
     } finally {
-      isLoadingMore = false;
-      notifyListeners();
+      if (!_disposed) {
+        isLoadingMore = false;
+        _notifySafe();
+      }
     }
   }
 
@@ -156,6 +174,7 @@ class TouryMkanPaginationController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     items.clear();
     super.dispose();
   }

@@ -1,4 +1,5 @@
 import '/auth/firebase_auth/auth_util.dart';
+import 'dart:ui' as ui;
 import '/backend/backend.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
@@ -7,7 +8,10 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import '/core/app_ux_widgets.dart';
+import '/core/app_design_system.dart';
 import '/core/toury_firestore_cache.dart';
+import '/core/toury_order_meta.dart';
+import '/core/toury_booking_status_localizer.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'list22_task_overview_responsive_model.dart';
 export 'list22_task_overview_responsive_model.dart';
@@ -1107,6 +1111,57 @@ class _List22TaskOverviewResponsiveWidgetState
                               List<OrderRecord> listViewOrderRecordList =
                                   snapshot.data!;
 
+                              if (listViewOrderRecordList.isEmpty) {
+                                return Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                      24, 48, 24, 24),
+                                  child: Column(
+                                    children: [
+                                      Icon(
+                                        Icons.map_outlined,
+                                        size: 56,
+                                        color: FlutterFlowTheme.of(context)
+                                            .secondaryText,
+                                      ),
+                                      const SizedBox(height: 16),
+                                      Text(
+                                        'ux_no_bookings_title'.tr(),
+                                        textAlign: TextAlign.center,
+                                        style: FlutterFlowTheme.of(context)
+                                            .titleMedium
+                                            .override(
+                                              fontFamily:
+                                                  FlutterFlowTheme.of(context)
+                                                      .titleMediumFamily,
+                                              fontWeight: FontWeight.w700,
+                                              useGoogleFonts:
+                                                  !FlutterFlowTheme.of(context)
+                                                      .titleMediumIsCustom,
+                                            ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        'ux_no_bookings_msg'.tr(),
+                                        textAlign: TextAlign.center,
+                                        style: FlutterFlowTheme.of(context)
+                                            .bodyMedium
+                                            .override(
+                                              fontFamily:
+                                                  FlutterFlowTheme.of(context)
+                                                      .bodyMediumFamily,
+                                              color:
+                                                  FlutterFlowTheme.of(context)
+                                                      .secondaryText,
+                                              useGoogleFonts:
+                                                  !FlutterFlowTheme.of(context)
+                                                      .bodyMediumIsCustom,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }
+
                               return ListView.separated(
                                 padding: const EdgeInsets.fromLTRB(
                                   0,
@@ -1126,280 +1181,33 @@ class _List22TaskOverviewResponsiveWidgetState
                                 itemBuilder: (context, listViewIndex) {
                                   final listViewOrderRecord =
                                       listViewOrderRecordList[listViewIndex];
-                                  return Padding(
-                                    padding:
-                                        const EdgeInsetsDirectional.fromSTEB(
-                                            16.0, 16.0, 16.0, 16.0),
-                                    child: InkWell(
-                                      splashColor: Colors.transparent,
-                                      focusColor: Colors.transparent,
-                                      hoverColor: Colors.transparent,
-                                      highlightColor: Colors.transparent,
-                                      onTap: () async {
-                                        context.pushNamed(
-                                          TfaselOrderWidget.routeName,
-                                          queryParameters: {
-                                            'idorder': serializeParam(
-                                              listViewOrderRecord,
-                                              ParamType.Document,
-                                            ),
-                                          }.withoutNulls,
-                                          extra: <String, dynamic>{
-                                            'idorder': listViewOrderRecord,
-                                          },
-                                        );
-                                      },
-                                      child: Container(
-                                        width: double.infinity,
-                                        decoration: BoxDecoration(
-                                          color: FlutterFlowTheme.of(context)
-                                              .secondaryBackground,
-                                          borderRadius:
-                                              BorderRadius.circular(12.0),
-                                          border: Border.all(
-                                            color: FlutterFlowTheme.of(context)
-                                                .alternate,
-                                            width: 1.0,
+                                  return _TouryBookingCard(
+                                    order: listViewOrderRecord,
+                                    onOpen: () {
+                                      context.pushNamed(
+                                        TfaselOrderWidget.routeName,
+                                        queryParameters: {
+                                          'idorder': serializeParam(
+                                            listViewOrderRecord,
+                                            ParamType.Document,
                                           ),
-                                        ),
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(12.0),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.max,
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.spaceBetween,
-                                            children: [
-                                              Column(
-                                                mainAxisSize: MainAxisSize.max,
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    ' رقم الطلب #${listViewOrderRecord.iDorder}',
-                                                    style: FlutterFlowTheme.of(
-                                                            context)
-                                                        .bodyLarge
-                                                        .override(
-                                                          fontFamily:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .bodyLargeFamily,
-                                                          letterSpacing: 0.0,
-                                                          fontWeight:
-                                                              FontWeight.w600,
-                                                          useGoogleFonts:
-                                                              !FlutterFlowTheme
-                                                                      .of(context)
-                                                                  .bodyLargeIsCustom,
-                                                        ),
-                                                  ),
-                                                  Text(
-                                                    listViewOrderRecord
-                                                        .villText,
-                                                    style: FlutterFlowTheme.of(
-                                                            context)
-                                                        .bodyMedium
-                                                        .override(
-                                                          fontFamily:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .bodyMediumFamily,
-                                                          letterSpacing: 0.0,
-                                                          useGoogleFonts:
-                                                              !FlutterFlowTheme
-                                                                      .of(context)
-                                                                  .bodyMediumIsCustom,
-                                                        ),
-                                                  ),
-                                                  Text(
-                                                    dateTimeFormat(
-                                                      "relative",
-                                                      listViewOrderRecord
-                                                          .dataOrder!,
-                                                      locale:
-                                                          FFLocalizations.of(
-                                                                  context)
-                                                              .languageCode,
-                                                    ),
-                                                    style: FlutterFlowTheme.of(
-                                                            context)
-                                                        .labelMedium
-                                                        .override(
-                                                          fontFamily:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .labelMediumFamily,
-                                                          color: FlutterFlowTheme
-                                                                  .of(context)
-                                                              .secondaryText,
-                                                          letterSpacing: 0.0,
-                                                          useGoogleFonts:
-                                                              !FlutterFlowTheme
-                                                                      .of(context)
-                                                                  .labelMediumIsCustom,
-                                                        ),
-                                                  ),
-                                                ].divide(const SizedBox(
-                                                    height: 4.0)),
-                                              ),
-                                              if (listViewOrderRecord
-                                                      .halhText ==
-                                                  'مقبول')
-                                                Padding(
-                                                  padding:
-                                                      const EdgeInsetsDirectional
-                                                          .fromSTEB(
-                                                          4.0, 8.0, 4.0, 8.0),
-                                                  child: Container(
-                                                    decoration: BoxDecoration(
-                                                      color:
-                                                          FlutterFlowTheme.of(
-                                                                  context)
-                                                              .primary,
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              20.0),
-                                                      border: Border.all(
-                                                        color:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .secondary,
-                                                      ),
-                                                    ),
-                                                    child: Padding(
-                                                      padding:
-                                                          const EdgeInsets.all(
-                                                              8.0),
-                                                      child: Text(
-                                                        listViewOrderRecord
-                                                            .halhText,
-                                                        style:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .labelSmall
-                                                                .override(
-                                                                  fontFamily: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .labelSmallFamily,
-                                                                  color: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .secondaryBackground,
-                                                                  letterSpacing:
-                                                                      0.0,
-                                                                  useGoogleFonts:
-                                                                      !FlutterFlowTheme.of(
-                                                                              context)
-                                                                          .labelSmallIsCustom,
-                                                                ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              if (listViewOrderRecord
-                                                      .halhText ==
-                                                  'ملغي')
-                                                Padding(
-                                                  padding:
-                                                      const EdgeInsetsDirectional
-                                                          .fromSTEB(
-                                                          4.0, 8.0, 4.0, 8.0),
-                                                  child: Container(
-                                                    decoration: BoxDecoration(
-                                                      color:
-                                                          FlutterFlowTheme.of(
-                                                                  context)
-                                                              .error,
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              20.0),
-                                                      border: Border.all(
-                                                        color:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .warning,
-                                                      ),
-                                                    ),
-                                                    child: Padding(
-                                                      padding:
-                                                          const EdgeInsets.all(
-                                                              8.0),
-                                                      child: Text(
-                                                        listViewOrderRecord
-                                                            .halhText,
-                                                        style:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .labelSmall
-                                                                .override(
-                                                                  fontFamily: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .labelSmallFamily,
-                                                                  color: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .secondaryBackground,
-                                                                  letterSpacing:
-                                                                      0.0,
-                                                                  useGoogleFonts:
-                                                                      !FlutterFlowTheme.of(
-                                                                              context)
-                                                                          .labelSmallIsCustom,
-                                                                ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              if ((listViewOrderRecord
-                                                          .halhText !=
-                                                      'ملغي') &&
-                                                  (listViewOrderRecord
-                                                          .halhText !=
-                                                      'مقبول'))
-                                                Padding(
-                                                  padding:
-                                                      const EdgeInsetsDirectional
-                                                          .fromSTEB(
-                                                          4.0, 8.0, 4.0, 8.0),
-                                                  child: Container(
-                                                    decoration: BoxDecoration(
-                                                      color: const Color(
-                                                          0x19F9CF58),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              20.0),
-                                                    ),
-                                                    child: Padding(
-                                                      padding:
-                                                          const EdgeInsets.all(
-                                                              8.0),
-                                                      child: Text(
-                                                        listViewOrderRecord
-                                                            .halhText,
-                                                        style:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .labelSmall
-                                                                .override(
-                                                                  fontFamily: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .labelSmallFamily,
-                                                                  color: const Color(
-                                                                      0xCC9D5504),
-                                                                  letterSpacing:
-                                                                      0.0,
-                                                                  useGoogleFonts:
-                                                                      !FlutterFlowTheme.of(
-                                                                              context)
-                                                                          .labelSmallIsCustom,
-                                                                ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                            ],
+                                        }.withoutNulls,
+                                        extra: <String, dynamic>{
+                                          'idorder': listViewOrderRecord,
+                                        },
+                                      );
+                                    },
+                                    onMap: () {
+                                      context.pushNamed(
+                                        MapTrdemoWidget.routeName,
+                                        queryParameters: {
+                                          'idd': serializeParam(
+                                            listViewOrderRecord.reference,
+                                            ParamType.DocumentReference,
                                           ),
-                                        ),
-                                      ),
-                                    ),
+                                        }.withoutNulls,
+                                      );
+                                    },
                                   );
                                 },
                               );
@@ -1412,6 +1220,204 @@ class _List22TaskOverviewResponsiveWidgetState
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TouryBookingCard extends StatelessWidget {
+  const _TouryBookingCard({
+    required this.order,
+    required this.onOpen,
+    required this.onMap,
+  });
+
+  final OrderRecord order;
+  final VoidCallback onOpen;
+  final VoidCallback onMap;
+
+  ({String key, Color color, IconData icon}) _status(
+    BuildContext context,
+  ) {
+    final enumName = order.halhOrder?.name.toLowerCase() ?? '';
+    final raw = '${order.halhText} ${order.halh}'.toLowerCase();
+    final code = BookingStatusLocalizer.resolveCode(
+      statusCode: order.statusCode,
+      halhText: order.halhText,
+    );
+
+    if (code == TouryBookingStatusCodes.cancelled ||
+        enumName == 'canceled' ||
+        raw.contains('ملغي') ||
+        raw.contains('cancel')) {
+      return (
+        key: 'wallet_status_cancelled',
+        color: FlutterFlowTheme.of(context).error,
+        icon: Icons.cancel_outlined,
+      );
+    }
+
+    // Never treat payment enum "Paid" as trip completed.
+    if (BookingStatusLocalizer.isTripCompleted(
+          statusCode: order.statusCode,
+          halhText: order.halhText,
+          driverOrderStatus: order.halhOrderMndob?.name,
+        ) ||
+        raw.contains('مكتمل')) {
+      return (
+        key: 'wallet_status_completed',
+        color: FlutterFlowTheme.of(context).success,
+        icon: Icons.check_circle_outline,
+      );
+    }
+
+    if (order.isDriverEnRoute ||
+        order.halhOrderMndob?.name.toLowerCase() == 'accepted' ||
+        code == TouryBookingStatusCodes.driverAssigned ||
+        code == TouryBookingStatusCodes.driverArrived ||
+        code == TouryBookingStatusCodes.tripInProgress) {
+      return (
+        key: 'booking_status_active',
+        color: FlutterFlowTheme.of(context).primary,
+        icon: Icons.directions_car_filled_outlined,
+      );
+    }
+
+    return (
+      key: 'wallet_status_pending',
+      color: FlutterFlowTheme.of(context).warning,
+      icon: Icons.schedule_rounded,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final status = _status(context);
+    final hasRoute = order.trackingRouteWaypoints().length >= 2;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onOpen,
+          borderRadius: TouryBrand.borderRadiusLg,
+          child: Ink(
+            decoration:
+                TouryBrand.cardDecoration(context: context, elevated: true),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: status.color.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Icon(status.icon, color: status.color),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '#${order.iDorder}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.titleMedium.override(
+                                fontFamily: theme.titleMediumFamily,
+                                fontWeight: FontWeight.w700,
+                                useGoogleFonts: !theme.titleMediumIsCustom,
+                              ),
+                            ),
+                            if (order.villText.trim().isNotEmpty)
+                              Text(
+                                order.villText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.bodySmall.override(
+                                  fontFamily: theme.bodySmallFamily,
+                                  color: theme.secondaryText,
+                                  useGoogleFonts: !theme.bodySmallIsCustom,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: status.color.withValues(alpha: 0.13),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          status.key.tr(),
+                          style: theme.labelSmall.override(
+                            fontFamily: theme.labelSmallFamily,
+                            color: status.color,
+                            fontWeight: FontWeight.w700,
+                            useGoogleFonts: !theme.labelSmallIsCustom,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Divider(height: 1, color: theme.alternate),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.schedule_outlined,
+                        size: 18,
+                        color: theme.secondaryText,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          order.dataOrder == null
+                              ? ''
+                              : dateTimeFormat(
+                                  'yMMMd',
+                                  order.dataOrder!,
+                                  locale: context.locale.toString(),
+                                ),
+                          style: theme.bodySmall.override(
+                            fontFamily: theme.bodySmallFamily,
+                            color: theme.secondaryText,
+                            useGoogleFonts: !theme.bodySmallIsCustom,
+                          ),
+                        ),
+                      ),
+                      if (hasRoute)
+                        TextButton.icon(
+                          onPressed: onMap,
+                          icon: const Icon(Icons.route_rounded, size: 18),
+                          label: Text('booking_view_route'.tr()),
+                        ),
+                      Icon(
+                        Directionality.of(context) == ui.TextDirection.rtl
+                            ? Icons.chevron_left_rounded
+                            : Icons.chevron_right_rounded,
+                        color: theme.secondaryText,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

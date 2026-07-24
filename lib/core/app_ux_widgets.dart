@@ -238,6 +238,14 @@ class TouryAdaptiveScope extends StatelessWidget {
     if (padding != null) {
       content = Padding(padding: padding!, child: content);
     }
+    if (TouryLayout.isTablet(context) || TouryLayout.isLargeScreen(context)) {
+      content = Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: TouryLayout.isLargeScreen(context) ? 24.0 : 12.0,
+        ),
+        child: content,
+      );
+    }
     if (!maxW.isFinite) {
       return content;
     }
@@ -757,7 +765,8 @@ class TouryCarOptionCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: TouryBrand.borderRadiusLg,
         child: Ink(
-          decoration: TouryBrand.cardDecoration(elevated: true),
+          decoration:
+              TouryBrand.cardDecoration(context: context, elevated: true),
           padding: const EdgeInsets.all(12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -780,6 +789,7 @@ class TouryCarOptionCard extends StatelessWidget {
                     height: 78,
                     fit: BoxFit.cover,
                     fallbackAsset: 'assets/images/car.png',
+                    useBrandedFallback: true,
                   ),
                 ),
               ),
@@ -931,6 +941,7 @@ class TouryCheckoutOptionTile extends StatelessWidget {
           borderRadius: TouryBrand.borderRadiusLg,
           child: Ink(
             decoration: TouryBrand.cardDecoration(
+              context: context,
               elevated: selected,
               border: Border.all(
                 color: selected
@@ -1013,13 +1024,14 @@ class TouryPriceSummaryRow extends StatelessWidget {
     final labelColor = isDeduction
         ? TouryBrand.error
         : isTotal
-            ? TouryBrand.tealDark
-            : TouryBrand.textSecondary;
+            ? TouryBrand.teal
+            : TouryBrand.textSecondaryFor(context);
+    // Money amounts need high contrast on dark elevated cards.
     final valueColor = isDeduction
         ? TouryBrand.error
         : isTotal
             ? TouryBrand.teal
-            : TouryBrand.textPrimary;
+            : TouryBrand.textPrimaryFor(context);
 
     return Padding(
       padding: EdgeInsets.symmetric(vertical: isTotal ? 4 : 2),
@@ -1072,7 +1084,8 @@ class TouryPriceSummaryCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Container(
         width: double.infinity,
-        decoration: TouryBrand.cardDecoration(elevated: true),
+        decoration:
+            TouryBrand.cardDecoration(context: context, elevated: true),
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1097,7 +1110,9 @@ class TouryPriceSummaryCard extends StatelessWidget {
                     title,
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
-                    color: TouryBrand.tealDark,
+                    color: TouryBrand.isDark(context)
+                        ? TouryBrand.teal
+                        : TouryBrand.tealDark,
                   ),
                 ),
               ],
@@ -1121,7 +1136,7 @@ class TouryPaymentMethodOption extends StatelessWidget {
     this.iconColor,
   });
 
-  final IconData icon;
+  final Widget icon;
   final String label;
   final VoidCallback onTap;
   final Color? iconColor;
@@ -1135,17 +1150,14 @@ class TouryPaymentMethodOption extends StatelessWidget {
         borderRadius: TouryBrand.borderRadiusMd,
         child: Ink(
           decoration: TouryBrand.cardDecoration(
+            context: context,
             border: Border.all(color: TouryBrand.border.withValues(alpha: 0.8)),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                icon,
-                color: iconColor ?? TouryBrand.tealDark,
-                size: 28,
-              ),
+              icon,
               const SizedBox(height: 8),
               TouryText(
                 label,

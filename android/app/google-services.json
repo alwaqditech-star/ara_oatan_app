@@ -22,11 +22,27 @@
           }
         },
         {
+          "client_id": "638010533068-fgg46l8q0lqlhmnfjiuqr9iup53252u1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mycompany.araoatanapp",
+            "certificate_hash": "954bc07b725a4995bd275e2fa35ca42cbdb689b0"
+          }
+        },
+        {
           "client_id": "638010533068-fuad8o58c8ejctjkdahmbj72m88jocon.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.mycompany.araoatanapp",
             "certificate_hash": "9bbb3186b2189ef16d8f272bdab59362c395cbb4"
+          }
+        },
+        {
+          "client_id": "638010533068-g79im8lnu1noap3re66f3t3bg5b40egr.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mycompany.araoatanapp",
+            "certificate_hash": "82ae8f29ebdffd3ee9bd9acbc3dbb7093a6fb93d"
           }
         },
         {
@@ -178,6 +194,22 @@
           }
         },
         {
+          "client_id": "638010533068-o02f64sk284i1n44upbjm99ia3so230t.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mycompany.mndob",
+            "certificate_hash": "7ed035e7eb36f6da56e4e6c73c5807bb3fcfade3"
+          }
+        },
+        {
+          "client_id": "638010533068-q8u4fd24a1gfp7avimpa9a98b1chd7jh.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mycompany.mndob",
+            "certificate_hash": "4febe0aac5756853f0f04f89e41ac7e9bc378f66"
+          }
+        },
+        {
           "client_id": "638010533068-0mrbpin1uol2mbe25fs875p7uvsv6d1g.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -214,11 +246,19 @@
       },
       "oauth_client": [
         {
-          "client_id": "638010533068-s33n93e0ro2u02f5k9i6i8kptg9i7ure.apps.googleusercontent.com",
+          "client_id": "638010533068-b2t62qb33b2f3en7am9f30t9ojlv7llo.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.mycompany.mndob2",
-            "certificate_hash": "9bbb3186b2189ef16d8f272bdab59362c395cbb4"
+            "certificate_hash": "7ed035e7eb36f6da56e4e6c73c5807bb3fcfade3"
+          }
+        },
+        {
+          "client_id": "638010533068-rlb6cfp4iatc8pmb4pldrdjl812lmf4s.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mycompany.mndob2",
+            "certificate_hash": "4febe0aac5756853f0f04f89e41ac7e9bc378f66"
           }
         },
         {
@@ -257,6 +297,22 @@
         }
       },
       "oauth_client": [
+        {
+          "client_id": "638010533068-0sa756r04edorqp8v0172irqumot6dti.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mycompany.mndob3",
+            "certificate_hash": "7ed035e7eb36f6da56e4e6c73c5807bb3fcfade3"
+          }
+        },
+        {
+          "client_id": "638010533068-b2tv2mbnj3mt8qdiin0aj3i4ge30mt7r.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mycompany.mndob3",
+            "certificate_hash": "4febe0aac5756853f0f04f89e41ac7e9bc378f66"
+          }
+        },
         {
           "client_id": "638010533068-oun9pii9b7g64i47avh18t30j9pi86hl.apps.googleusercontent.com",
           "client_type": 1,
@@ -301,6 +357,30 @@
         }
       },
       "oauth_client": [
+        {
+          "client_id": "638010533068-abbf8gdlijg8t2ih7mv4tehg7u89lahi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mycompany.tutorialmultilanguageapp",
+            "certificate_hash": "24ce966ece9f0407847dc4fe6d31da44f93ecf8f"
+          }
+        },
+        {
+          "client_id": "638010533068-kqj939b02cfnb0654durpkhohg2msv3p.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mycompany.tutorialmultilanguageapp",
+            "certificate_hash": "4febe0aac5756853f0f04f89e41ac7e9bc378f66"
+          }
+        },
+        {
+          "client_id": "638010533068-uan57ca5j3c6mn3m1jf67vgqk69uu9vl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mycompany.tutorialmultilanguageapp",
+            "certificate_hash": "7ed035e7eb36f6da56e4e6c73c5807bb3fcfade3"
+          }
+        },
         {
           "client_id": "638010533068-0mrbpin1uol2mbe25fs875p7uvsv6d1g.apps.googleusercontent.com",
           "client_type": 3

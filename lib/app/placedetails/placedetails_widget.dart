@@ -1,3 +1,5 @@
+import 'package:easy_localization/easy_localization.dart';
+import '/core/toury_mkan_i18n.dart';
 import '/backend/backend.dart';
 import '/flutter_flow/flutter_flow_animations.dart';
 import '/flutter_flow/flutter_flow_icon_button.dart';
@@ -223,8 +225,10 @@ class _PlacedetailsWidgetState extends State<PlacedetailsWidget>
           title: Text(
             valueOrDefault<String>(
               widget.textnaim,
-              'التفاصيل',
+              'ux_step_details'.tr(),
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: FlutterFlowTheme.of(context).headlineMedium.override(
                   fontFamily: FlutterFlowTheme.of(context).headlineMediumFamily,
                   color: Colors.white,
@@ -234,22 +238,22 @@ class _PlacedetailsWidgetState extends State<PlacedetailsWidget>
                       !FlutterFlowTheme.of(context).headlineMediumIsCustom,
                 ),
           ),
-          actions:  [
-                    // LEFT (MENU)
-    Padding(
-      padding:  const EdgeInsetsDirectional.fromSTEB(0, 10, 10, 0),
-      child: FlutterFlowIconButton(
-        borderRadius: 20.0,
-        buttonSize: 40.0,
-        icon: const Icon(
-          Icons.arrow_back_ios_new,
-          color: Color(0xFF1F1F1F),
-        ),
-        onPressed: () {
-          Navigator.pop(context);
-        },
-      ),
-    ),
+          actions: [
+            // LEFT (MENU)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(0, 10, 10, 0),
+              child: FlutterFlowIconButton(
+                borderRadius: 20.0,
+                buttonSize: 40.0,
+                icon: const Icon(
+                  Icons.arrow_back_ios_new,
+                  color: Color(0xFF1F1F1F),
+                ),
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+              ),
+            ),
           ],
           centerTitle: false,
           elevation: 2.0,
@@ -275,647 +279,697 @@ class _PlacedetailsWidgetState extends State<PlacedetailsWidget>
 
             return TouryAdaptiveScope(
               child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.max,
-                children: [
-                  Align(
-                    alignment: const AlignmentDirectional(0.0, 1.0),
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: TouryLayout.detailHeroHeight(context),
-                      child: Stack(
-                        alignment: const AlignmentDirectional(0.0, -1.0),
-                        children: [
-                          SizedBox(
-                            width: double.infinity,
-                            height: TouryLayout.detailHeroHeight(context),
-                            child: Stack(
-                              children: [
-                                PageView(
-                                  controller: _model.pageViewController ??=
-                                      PageController(initialPage: 0),
-                                  onPageChanged: (_) => safeSetState(() {}),
-                                  scrollDirection: Axis.horizontal,
-                                  children: [
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(0.0),
-                                      child: TouryNetworkImage(
-                                        url: columnMkanRecord.img1,
-                                        alternateUrls: [
-                                          columnMkanRecord.img2,
-                                          columnMkanRecord.img3,
-                                        ],
-                                        placeName: columnMkanRecord.naim,
-                                        documentId: columnMkanRecord.reference.id,
-                                        latitude: columnMkanRecord.location?.latitude,
-                                        longitude: columnMkanRecord.location?.longitude,
-                                        width: double.infinity,
-                                        height: TouryLayout.detailHeroHeight(context),
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(0.0),
-                                      child: TouryNetworkImage(
-                                        url: columnMkanRecord.img2,
-                                        alternateUrls: [
-                                          columnMkanRecord.img1,
-                                          columnMkanRecord.img3,
-                                        ],
-                                        placeName: columnMkanRecord.naim,
-                                        documentId: columnMkanRecord.reference.id,
-                                        latitude: columnMkanRecord.location?.latitude,
-                                        longitude: columnMkanRecord.location?.longitude,
-                                        width: double.infinity,
-                                        height: TouryLayout.detailHeroHeight(context),
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(0.0),
-                                      child: TouryNetworkImage(
-                                        url: columnMkanRecord.img3,
-                                        alternateUrls: [
-                                          columnMkanRecord.img1,
-                                          columnMkanRecord.img2,
-                                        ],
-                                        placeName: columnMkanRecord.naim,
-                                        documentId: columnMkanRecord.reference.id,
-                                        latitude: columnMkanRecord.location?.latitude,
-                                        longitude: columnMkanRecord.location?.longitude,
-                                        width: double.infinity,
-                                        height: TouryLayout.detailHeroHeight(context),
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Align(
-                                  alignment:
-                                      const AlignmentDirectional(0.0, 0.75),
-                                  child: Padding(
-                                    padding:
-                                        const EdgeInsetsDirectional.fromSTEB(
-                                            16.0, 0.0, 16.0, 16.0),
-                                    child: smooth_page_indicator
-                                        .SmoothPageIndicator(
-                                      controller: _model.pageViewController ??=
-                                          PageController(initialPage: 0),
-                                      count: 3,
-                                      axisDirection: Axis.horizontal,
-                                      onDotClicked: (i) async {
-                                        await _model.pageViewController!
-                                            .animateToPage(
-                                          i,
-                                          duration:
-                                              const Duration(milliseconds: 500),
-                                          curve: Curves.ease,
-                                        );
-                                        safeSetState(() {});
-                                      },
-                                      effect: smooth_page_indicator
-                                          .ExpandingDotsEffect(
-                                        expansionFactor: 3.0,
-                                        spacing: 8.0,
-                                        radius: 16.0,
-                                        dotWidth: 16.0,
-                                        dotHeight: 8.0,
-                                        dotColor: FlutterFlowTheme.of(context)
-                                            .accent4,
-                                        activeDotColor:
-                                            FlutterFlowTheme.of(context)
-                                                .secondaryBackground,
-                                        paintStyle: PaintingStyle.fill,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ).animateOnPageLoad(
-                              animationsMap['pageViewOnPageLoadAnimation']!),
-                          Align(
-                            alignment: const AlignmentDirectional(1.0, -1.0),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                Align(
-                                  alignment:
-                                      const AlignmentDirectional(0.0, -1.0),
-                                  child: Padding(
-                                    padding:
-                                        const EdgeInsetsDirectional.fromSTEB(
-                                            16.0, 12.0, 16.0, 12.0),
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(12.0),
-                                      child: BackdropFilter(
-                                        filter: ImageFilter.blur(
-                                          sigmaX: 7.0,
-                                          sigmaY: 2.0,
-                                        ),
-                                        child: AnimatedContainer(
-                                          duration:
-                                              const Duration(milliseconds: 200),
-                                          curve: Curves.easeInOut,
-                                          height: 40.0,
-                                          decoration: BoxDecoration(
-                                            color: FlutterFlowTheme.of(context)
-                                                .accent4,
-                                            borderRadius:
-                                                BorderRadius.circular(12.0),
-                                            border: Border.all(
-                                              color:
-                                                  FlutterFlowTheme.of(context)
-                                                      .accent4,
-                                              width: 1.0,
-                                            ),
-                                          ),
-                                          child: Padding(
-                                            padding: const EdgeInsetsDirectional
-                                                .fromSTEB(8.0, 0.0, 8.0, 0.0),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.max,
-                                              children: [
-                                                Icon(
-                                                  Icons.photo_library_outlined,
-                                                  color: FlutterFlowTheme.of(
-                                                          context)
-                                                      .primary,
-                                                  size: 24.0,
-                                                ),
-                                                RichText(
-                                                  textScaler:
-                                                      MediaQuery.of(context)
-                                                          .textScaler,
-                                                  text: TextSpan(
-                                                    children: [
-                                                      TextSpan(
-                                                        text:
-                                                            ((_model.pageViewCurrentIndex +
-                                                                    1))
-                                                                .toString(),
-                                                        style:
-                                                            const TextStyle(),
-                                                      ),
-                                                      TextSpan(
-                                                        text:
-                                                            FFLocalizations.of(
-                                                                    context)
-                                                                .getText(
-                                                          'sg9qvqhp' /*  /  */,
-                                                        ),
-                                                        style:
-                                                            const TextStyle(),
-                                                      ),
-                                                      TextSpan(
-                                                        text:
-                                                            FFLocalizations.of(
-                                                                    context)
-                                                                .getText(
-                                                          'gz1i4bn1' /* 3 */,
-                                                        ),
-                                                        style:
-                                                            const TextStyle(),
-                                                      )
-                                                    ],
-                                                    style: FlutterFlowTheme.of(
-                                                            context)
-                                                        .bodyMedium
-                                                        .override(
-                                                          fontFamily:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .bodyMediumFamily,
-                                                          letterSpacing: 0.0,
-                                                          useGoogleFonts:
-                                                              !FlutterFlowTheme
-                                                                      .of(context)
-                                                                  .bodyMediumIsCustom,
-                                                        ),
-                                                  ),
-                                                ),
-                                              ].divide(
-                                                  const SizedBox(width: 4.0)),
-                                            ),
-                                          ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.max,
+                  children: [
+                    Align(
+                      alignment: const AlignmentDirectional(0.0, 1.0),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: TouryLayout.detailHeroHeight(context),
+                        child: Stack(
+                          alignment: const AlignmentDirectional(0.0, -1.0),
+                          children: [
+                            SizedBox(
+                              width: double.infinity,
+                              height: TouryLayout.detailHeroHeight(context),
+                              child: Stack(
+                                children: [
+                                  PageView(
+                                    controller: _model.pageViewController ??=
+                                        PageController(initialPage: 0),
+                                    onPageChanged: (_) => safeSetState(() {}),
+                                    scrollDirection: Axis.horizontal,
+                                    children: [
+                                      ClipRRect(
+                                        borderRadius:
+                                            BorderRadius.circular(0.0),
+                                        child: TouryNetworkImage(
+                                          url: columnMkanRecord.img1,
+                                          alternateUrls: [
+                                            columnMkanRecord.img2,
+                                            columnMkanRecord.img3,
+                                          ],
+                                          placeName: touryMkanName(
+                                              context, columnMkanRecord),
+                                          documentId:
+                                              columnMkanRecord.reference.id,
+                                          latitude: columnMkanRecord
+                                              .location?.latitude,
+                                          longitude: columnMkanRecord
+                                              .location?.longitude,
+                                          fallbackAsset: kTouryImageFallback,
+                                          useBrandedFallback: true,
+                                          width: double.infinity,
+                                          height: TouryLayout.detailHeroHeight(
+                                              context),
+                                          fit: BoxFit.cover,
                                         ),
                                       ),
-                                    ).animateOnPageLoad(animationsMap[
-                                        'blurOnPageLoadAnimation1']!),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Align(
-                            alignment: const AlignmentDirectional(0.0, 1.0),
-                            child: Padding(
-                              padding: const EdgeInsetsDirectional.fromSTEB(
-                                  16.0, 12.0, 16.0, 12.0),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(12.0),
-                                child: BackdropFilter(
-                                  filter: ImageFilter.blur(
-                                    sigmaX: 7.0,
-                                    sigmaY: 2.0,
-                                  ),
-                                  child: Container(
-                                    width: double.infinity,
-                                    height: 50.0,
-                                    constraints: const BoxConstraints(
-                                      maxWidth: 870.0,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color:
-                                          FlutterFlowTheme.of(context).accent4,
-                                      borderRadius: BorderRadius.circular(12.0),
-                                      border: Border.all(
-                                        color: FlutterFlowTheme.of(context)
-                                            .accent4,
-                                        width: 1.0,
+                                      ClipRRect(
+                                        borderRadius:
+                                            BorderRadius.circular(0.0),
+                                        child: TouryNetworkImage(
+                                          url: columnMkanRecord.img2,
+                                          alternateUrls: [
+                                            columnMkanRecord.img1,
+                                            columnMkanRecord.img3,
+                                          ],
+                                          placeName: touryMkanName(
+                                              context, columnMkanRecord),
+                                          documentId:
+                                              columnMkanRecord.reference.id,
+                                          latitude: columnMkanRecord
+                                              .location?.latitude,
+                                          longitude: columnMkanRecord
+                                              .location?.longitude,
+                                          fallbackAsset: kTouryImageFallback,
+                                          useBrandedFallback: true,
+                                          width: double.infinity,
+                                          height: TouryLayout.detailHeroHeight(
+                                              context),
+                                          fit: BoxFit.cover,
+                                        ),
                                       ),
-                                    ),
+                                      ClipRRect(
+                                        borderRadius:
+                                            BorderRadius.circular(0.0),
+                                        child: TouryNetworkImage(
+                                          url: columnMkanRecord.img3,
+                                          alternateUrls: [
+                                            columnMkanRecord.img1,
+                                            columnMkanRecord.img2,
+                                          ],
+                                          placeName: touryMkanName(
+                                              context, columnMkanRecord),
+                                          documentId:
+                                              columnMkanRecord.reference.id,
+                                          latitude: columnMkanRecord
+                                              .location?.latitude,
+                                          longitude: columnMkanRecord
+                                              .location?.longitude,
+                                          fallbackAsset: kTouryImageFallback,
+                                          useBrandedFallback: true,
+                                          width: double.infinity,
+                                          height: TouryLayout.detailHeroHeight(
+                                              context),
+                                          fit: BoxFit.cover,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Align(
+                                    alignment:
+                                        const AlignmentDirectional(0.0, 0.75),
                                     child: Padding(
                                       padding:
                                           const EdgeInsetsDirectional.fromSTEB(
-                                              16.0, 0.0, 16.0, 0.0),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.max,
-                                        children: [
-                                          if (columnMkanRecord.ismsgd)
-                                            Expanded(
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.max,
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment.center,
-                                                children: [
-                                                  Icon(
-                                                    Icons.meeting_room,
-                                                    color: FlutterFlowTheme.of(
-                                                            context)
-                                                        .error,
-                                                    size: 24.0,
-                                                  ),
-                                                  Text(
-                                                    FFLocalizations.of(context)
-                                                        .getText(
-                                                      '70a6e617' /* Prayer room */,
-                                                    ),
-                                                    style: FlutterFlowTheme.of(
-                                                            context)
-                                                        .bodyMedium
-                                                        .override(
-                                                          fontFamily:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .bodyMediumFamily,
-                                                          color: FlutterFlowTheme
-                                                                  .of(context)
-                                                              .error,
-                                                          letterSpacing: 0.0,
-                                                          useGoogleFonts:
-                                                              !FlutterFlowTheme
-                                                                      .of(context)
-                                                                  .bodyMediumIsCustom,
-                                                        ),
-                                                  ),
-                                                ].divide(
-                                                    const SizedBox(width: 4.0)),
-                                              ),
-                                            ),
-                                          if (columnMkanRecord.ishmam)
-                                            Expanded(
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.max,
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment.center,
-                                                children: [
-                                                  Icon(
-                                                    Icons.bathtub_outlined,
-                                                    color: FlutterFlowTheme.of(
-                                                            context)
-                                                        .error,
-                                                    size: 24.0,
-                                                  ),
-                                                  Text(
-                                                    FFLocalizations.of(context)
-                                                        .getText(
-                                                      'qzrnlkm8' /* Restroom */,
-                                                    ),
-                                                    style: FlutterFlowTheme.of(
-                                                            context)
-                                                        .bodyMedium
-                                                        .override(
-                                                          fontFamily:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .bodyMediumFamily,
-                                                          color: FlutterFlowTheme
-                                                                  .of(context)
-                                                              .error,
-                                                          letterSpacing: 0.0,
-                                                          useGoogleFonts:
-                                                              !FlutterFlowTheme
-                                                                      .of(context)
-                                                                  .bodyMediumIsCustom,
-                                                        ),
-                                                  ),
-                                                ].divide(
-                                                    const SizedBox(width: 4.0)),
-                                              ),
-                                            ),
-                                          if (columnMkanRecord.isfood)
-                                            Expanded(
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.max,
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment.center,
-                                                children: [
-                                                  Icon(
-                                                    Icons.restaurant,
-                                                    color: FlutterFlowTheme.of(
-                                                            context)
-                                                        .error,
-                                                    size: 24.0,
-                                                  ),
-                                                  Text(
-                                                    FFLocalizations.of(context)
-                                                        .getText(
-                                                      'supsaupu' /* Restaurant */,
-                                                    ),
-                                                    style: FlutterFlowTheme.of(
-                                                            context)
-                                                        .bodyMedium
-                                                        .override(
-                                                          fontFamily:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .bodyMediumFamily,
-                                                          color: FlutterFlowTheme
-                                                                  .of(context)
-                                                              .error,
-                                                          letterSpacing: 0.0,
-                                                          useGoogleFonts:
-                                                              !FlutterFlowTheme
-                                                                      .of(context)
-                                                                  .bodyMediumIsCustom,
-                                                        ),
-                                                  ),
-                                                ].divide(
-                                                    const SizedBox(width: 4.0)),
-                                              ),
-                                            ),
-                                        ].divide(const SizedBox(width: 4.0)),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ).animateOnPageLoad(
-                                  animationsMap['blurOnPageLoadAnimation2']!),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Container(
-                    constraints: const BoxConstraints(
-                      maxWidth: 870.0,
-                    ),
-                    decoration: const BoxDecoration(),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.max,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.max,
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              Column(
-                                mainAxisSize: MainAxisSize.max,
-                                children: [
-                                  FFButtonWidget(
-                                    onPressed: () async {
-                                      if (FFAppState().mkan.contains(
-                                          columnMkanRecord.reference)) {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              'المكان مضاف مسبقًا.',
-                                              style:
-                                                  FlutterFlowTheme.of(context)
-                                                      .labelMedium
-                                                      .override(
-                                                        fontFamily: 'cairo',
-                                                        color: FlutterFlowTheme
-                                                                .of(context)
-                                                            .secondaryBackground,
-                                                        letterSpacing: 0.0,
-                                                      ),
-                                            ),
+                                              16.0, 0.0, 16.0, 16.0),
+                                      child: smooth_page_indicator
+                                          .SmoothPageIndicator(
+                                        controller:
+                                            _model.pageViewController ??=
+                                                PageController(initialPage: 0),
+                                        count: 3,
+                                        axisDirection: Axis.horizontal,
+                                        onDotClicked: (i) async {
+                                          await _model.pageViewController!
+                                              .animateToPage(
+                                            i,
                                             duration: const Duration(
-                                                milliseconds: 4000),
-                                            backgroundColor:
-                                                FlutterFlowTheme.of(context)
-                                                    .error,
-                                          ),
-                                        );
-                                      } else {
-                                        FFAppState().addcart =
-                                            FFAppState().addcart + 1;
-                                        FFAppState()
-                                            .addToCartmkss(AmaknCostmStruct(
-                                          naim: columnMkanRecord.naim,
-                                          textivill:
-                                              '${FFAppState().naimdolh}- ${FFAppState().naimvillatext}',
-                                          loceshn: columnMkanRecord.location,
-                                          revmkan: columnMkanRecord.reference,
-                                        ));
-                                        FFAppState().dataSchedule =
-                                            getCurrentTimestamp;
-                                        FFAppState().fulltextSchedule =
-                                            'حجز فوري';
-                                        FFAppState().textallAlmdn =
-                                            (String var1, String var2) {
-                                          return "$var1 $var2";
-                                        }(FFAppState().textallAlmdn,
-                                                FFAppState().naimvillatext);
-                                        FFAppState().addToMkan(
-                                            columnMkanRecord.reference);
-                                        safeSetState(() {});
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              'تمت إضافة : ${columnMkanRecord.naim} بنجاح ',
-                                              style: FlutterFlowTheme.of(
-                                                      context)
-                                                  .labelMedium
-                                                  .override(
-                                                    fontFamily:
-                                                        FlutterFlowTheme.of(
-                                                                context)
-                                                            .labelMediumFamily,
-                                                    color: FlutterFlowTheme.of(
-                                                            context)
-                                                        .secondaryBackground,
-                                                    letterSpacing: 0.0,
-                                                    useGoogleFonts:
-                                                        !FlutterFlowTheme.of(
-                                                                context)
-                                                            .labelMediumIsCustom,
-                                                  ),
-                                            ),
-                                            duration: const Duration(
-                                                milliseconds: 4000),
-                                            backgroundColor:
-                                                FlutterFlowTheme.of(context)
-                                                    .primary,
-                                            action: SnackBarAction(
-                                              label: 'عرض رحلتي',
-                                              textColor:
-                                                  FlutterFlowTheme.of(context)
-                                                      .secondaryBackground,
-                                              onPressed: () {
-                                                touryOpenCheckout(context);
-                                              },
-                                            ),
-                                          ),
-                                        );
-                                      }
-                                    },
-                                    text: FFLocalizations.of(context).getText(
-                                      'ci8fvgoc' /* Add */,
-                                    ),
-                                    icon: const Icon(
-                                      Icons.add,
-                                      size: 15.0,
-                                    ),
-                                    options: FFButtonOptions(
-                                      height: 40.0,
-                                      padding:
-                                          const EdgeInsetsDirectional.fromSTEB(
-                                              24.0, 0.0, 24.0, 0.0),
-                                      iconPadding:
-                                          const EdgeInsetsDirectional.fromSTEB(
-                                              0.0, 0.0, 0.0, 0.0),
-                                      iconColor:
-                                          FlutterFlowTheme.of(context).error,
-                                      color: FlutterFlowTheme.of(context)
-                                          .secondaryBackground,
-                                      textStyle: FlutterFlowTheme.of(context)
-                                          .titleSmall
-                                          .override(
-                                            fontFamily:
-                                                FlutterFlowTheme.of(context)
-                                                    .titleSmallFamily,
-                                            color: FlutterFlowTheme.of(context)
-                                                .error,
-                                            letterSpacing: 0.0,
-                                            useGoogleFonts:
-                                                !FlutterFlowTheme.of(context)
-                                                    .titleSmallIsCustom,
-                                          ),
-                                      elevation: 3.0,
-                                      borderSide: BorderSide(
-                                        color:
-                                            FlutterFlowTheme.of(context).error,
-                                        width: 1.0,
+                                                milliseconds: 500),
+                                            curve: Curves.ease,
+                                          );
+                                          safeSetState(() {});
+                                        },
+                                        effect: smooth_page_indicator
+                                            .ExpandingDotsEffect(
+                                          expansionFactor: 3.0,
+                                          spacing: 8.0,
+                                          radius: 16.0,
+                                          dotWidth: 16.0,
+                                          dotHeight: 8.0,
+                                          dotColor: FlutterFlowTheme.of(context)
+                                              .accent4,
+                                          activeDotColor:
+                                              FlutterFlowTheme.of(context)
+                                                  .secondaryBackground,
+                                          paintStyle: PaintingStyle.fill,
+                                        ),
                                       ),
-                                      borderRadius: BorderRadius.circular(12.0),
-                                      hoverColor:
-                                          FlutterFlowTheme.of(context).accent1,
-                                      hoverBorderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
-                                            .primary,
-                                        width: 1.0,
-                                      ),
-                                      hoverTextColor:
-                                          FlutterFlowTheme.of(context)
-                                              .primaryText,
                                     ),
                                   ),
                                 ],
                               ),
-                            ],
-                          ),
-                          Text(
-                            columnMkanRecord.naim,
-                            style: FlutterFlowTheme.of(context)
-                                .headlineMedium
-                                .override(
-                                  fontFamily: FlutterFlowTheme.of(context)
-                                      .headlineMediumFamily,
-                                  color: FlutterFlowTheme.of(context).primary,
-                                  letterSpacing: 0.0,
-                                  useGoogleFonts: !FlutterFlowTheme.of(context)
-                                      .headlineMediumIsCustom,
-                                ),
-                          ),
-                          StyledDivider(
-                            height: 16.0,
-                            thickness: 1.0,
-                            color: FlutterFlowTheme.of(context).error,
-                            lineStyle: DividerLineStyle.dotted,
-                          ),
-                          Text(
-                            FFLocalizations.of(context).getText(
-                              'cbco6jcb' /* Description */,
+                            ).animateOnPageLoad(
+                                animationsMap['pageViewOnPageLoadAnimation']!),
+                            Align(
+                              alignment: const AlignmentDirectional(1.0, -1.0),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  Align(
+                                    alignment:
+                                        const AlignmentDirectional(0.0, -1.0),
+                                    child: Padding(
+                                      padding:
+                                          const EdgeInsetsDirectional.fromSTEB(
+                                              16.0, 12.0, 16.0, 12.0),
+                                      child: ClipRRect(
+                                        borderRadius:
+                                            BorderRadius.circular(12.0),
+                                        child: BackdropFilter(
+                                          filter: ImageFilter.blur(
+                                            sigmaX: 7.0,
+                                            sigmaY: 2.0,
+                                          ),
+                                          child: AnimatedContainer(
+                                            duration: const Duration(
+                                                milliseconds: 200),
+                                            curve: Curves.easeInOut,
+                                            height: 40.0,
+                                            decoration: BoxDecoration(
+                                              color:
+                                                  FlutterFlowTheme.of(context)
+                                                      .accent4,
+                                              borderRadius:
+                                                  BorderRadius.circular(12.0),
+                                              border: Border.all(
+                                                color:
+                                                    FlutterFlowTheme.of(context)
+                                                        .accent4,
+                                                width: 1.0,
+                                              ),
+                                            ),
+                                            child: Padding(
+                                              padding:
+                                                  const EdgeInsetsDirectional
+                                                      .fromSTEB(
+                                                      8.0, 0.0, 8.0, 0.0),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.max,
+                                                children: [
+                                                  Icon(
+                                                    Icons
+                                                        .photo_library_outlined,
+                                                    color: FlutterFlowTheme.of(
+                                                            context)
+                                                        .primary,
+                                                    size: 24.0,
+                                                  ),
+                                                  Builder(
+                                                    builder: (context) {
+                                                      final totalImages = [
+                                                        columnMkanRecord.img1,
+                                                        columnMkanRecord.img2,
+                                                        columnMkanRecord.img3,
+                                                      ]
+                                                          .where((u) =>
+                                                              u.trim().isNotEmpty)
+                                                          .length
+                                                          .clamp(1, 3);
+                                                      return Text(
+                                                        '${_model.pageViewCurrentIndex + 1} / $totalImages',
+                                                        style: FlutterFlowTheme
+                                                                .of(context)
+                                                            .bodyMedium
+                                                            .override(
+                                                              fontFamily:
+                                                                  FlutterFlowTheme.of(
+                                                                          context)
+                                                                      .bodyMediumFamily,
+                                                              letterSpacing:
+                                                                  0.0,
+                                                              useGoogleFonts:
+                                                                  !FlutterFlowTheme.of(
+                                                                          context)
+                                                                      .bodyMediumIsCustom,
+                                                            ),
+                                                      );
+                                                    },
+                                                  ),
+                                                ].divide(
+                                                    const SizedBox(width: 4.0)),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ).animateOnPageLoad(animationsMap[
+                                          'blurOnPageLoadAnimation1']!),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                            style: FlutterFlowTheme.of(context)
-                                .labelMedium
-                                .override(
-                                  fontFamily: FlutterFlowTheme.of(context)
-                                      .labelMediumFamily,
-                                  letterSpacing: 0.0,
-                                  useGoogleFonts: !FlutterFlowTheme.of(context)
-                                      .labelMediumIsCustom,
-                                ),
-                          ),
-                          Text(
-                            columnMkanRecord.osf,
-                            style: FlutterFlowTheme.of(context)
-                                .bodyMedium
-                                .override(
-                                  fontFamily: FlutterFlowTheme.of(context)
-                                      .bodyMediumFamily,
-                                  color: FlutterFlowTheme.of(context).primary,
-                                  letterSpacing: 0.0,
-                                  useGoogleFonts: !FlutterFlowTheme.of(context)
-                                      .bodyMediumIsCustom,
-                                ),
-                          ),
-                          StyledDivider(
-                            height: 16.0,
-                            thickness: 1.0,
-                            color: FlutterFlowTheme.of(context).error,
-                            lineStyle: DividerLineStyle.dotted,
-                          ),
-                          Text(
-                            columnMkanRecord.address,
-                            style: FlutterFlowTheme.of(context)
-                                .bodyLarge
-                                .override(
-                                  fontFamily: FlutterFlowTheme.of(context)
-                                      .bodyLargeFamily,
-                                  color: FlutterFlowTheme.of(context).primary,
-                                  letterSpacing: 0.0,
-                                  useGoogleFonts: !FlutterFlowTheme.of(context)
-                                      .bodyLargeIsCustom,
-                                ),
-                          ),
-                        ].divide(const SizedBox(height: 4.0)),
-                      ).animateOnPageLoad(
-                          animationsMap['columnOnPageLoadAnimation']!),
+                            Align(
+                              alignment: const AlignmentDirectional(0.0, 1.0),
+                              child: Padding(
+                                padding: const EdgeInsetsDirectional.fromSTEB(
+                                    16.0, 12.0, 16.0, 12.0),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(12.0),
+                                  child: BackdropFilter(
+                                    filter: ImageFilter.blur(
+                                      sigmaX: 7.0,
+                                      sigmaY: 2.0,
+                                    ),
+                                    child: Container(
+                                      width: double.infinity,
+                                      height: 50.0,
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 870.0,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: FlutterFlowTheme.of(context)
+                                            .accent4,
+                                        borderRadius:
+                                            BorderRadius.circular(12.0),
+                                        border: Border.all(
+                                          color: FlutterFlowTheme.of(context)
+                                              .accent4,
+                                          width: 1.0,
+                                        ),
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsetsDirectional
+                                            .fromSTEB(16.0, 0.0, 16.0, 0.0),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.max,
+                                          children: [
+                                            if (columnMkanRecord.ismsgd)
+                                              Expanded(
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.max,
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  children: [
+                                                    Icon(
+                                                      Icons.meeting_room,
+                                                      color:
+                                                          FlutterFlowTheme.of(
+                                                                  context)
+                                                              .error,
+                                                      size: 24.0,
+                                                    ),
+                                                    Flexible(
+                                                      child: Text(
+                                                        FFLocalizations.of(
+                                                                context)
+                                                            .getText(
+                                                          '70a6e617' /* Prayer room */,
+                                                        ),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style:
+                                                            FlutterFlowTheme.of(
+                                                                    context)
+                                                                .bodyMedium
+                                                                .override(
+                                                                  fontFamily: FlutterFlowTheme.of(
+                                                                          context)
+                                                                      .bodyMediumFamily,
+                                                                  color: FlutterFlowTheme.of(
+                                                                          context)
+                                                                      .error,
+                                                                  letterSpacing:
+                                                                      0.0,
+                                                                  useGoogleFonts:
+                                                                      !FlutterFlowTheme.of(
+                                                                              context)
+                                                                          .bodyMediumIsCustom,
+                                                                ),
+                                                      ),
+                                                    ),
+                                                  ].divide(const SizedBox(
+                                                      width: 4.0)),
+                                                ),
+                                              ),
+                                            if (columnMkanRecord.ishmam)
+                                              Expanded(
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.max,
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  children: [
+                                                    Icon(
+                                                      Icons.bathtub_outlined,
+                                                      color:
+                                                          FlutterFlowTheme.of(
+                                                                  context)
+                                                              .error,
+                                                      size: 24.0,
+                                                    ),
+                                                    Flexible(
+                                                      child: Text(
+                                                        FFLocalizations.of(
+                                                                context)
+                                                            .getText(
+                                                          'qzrnlkm8' /* Restroom */,
+                                                        ),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style:
+                                                            FlutterFlowTheme.of(
+                                                                    context)
+                                                                .bodyMedium
+                                                                .override(
+                                                                  fontFamily: FlutterFlowTheme.of(
+                                                                          context)
+                                                                      .bodyMediumFamily,
+                                                                  color: FlutterFlowTheme.of(
+                                                                          context)
+                                                                      .error,
+                                                                  letterSpacing:
+                                                                      0.0,
+                                                                  useGoogleFonts:
+                                                                      !FlutterFlowTheme.of(
+                                                                              context)
+                                                                          .bodyMediumIsCustom,
+                                                                ),
+                                                      ),
+                                                    ),
+                                                  ].divide(const SizedBox(
+                                                      width: 4.0)),
+                                                ),
+                                              ),
+                                            if (columnMkanRecord.isfood)
+                                              Expanded(
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.max,
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  children: [
+                                                    Icon(
+                                                      Icons.restaurant,
+                                                      color:
+                                                          FlutterFlowTheme.of(
+                                                                  context)
+                                                              .error,
+                                                      size: 24.0,
+                                                    ),
+                                                    Flexible(
+                                                      child: Text(
+                                                        FFLocalizations.of(
+                                                                context)
+                                                            .getText(
+                                                          'supsaupu' /* Restaurant */,
+                                                        ),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style:
+                                                            FlutterFlowTheme.of(
+                                                                    context)
+                                                                .bodyMedium
+                                                                .override(
+                                                                  fontFamily: FlutterFlowTheme.of(
+                                                                          context)
+                                                                      .bodyMediumFamily,
+                                                                  color: FlutterFlowTheme.of(
+                                                                          context)
+                                                                      .error,
+                                                                  letterSpacing:
+                                                                      0.0,
+                                                                  useGoogleFonts:
+                                                                      !FlutterFlowTheme.of(
+                                                                              context)
+                                                                          .bodyMediumIsCustom,
+                                                                ),
+                                                      ),
+                                                    ),
+                                                  ].divide(const SizedBox(
+                                                      width: 4.0)),
+                                                ),
+                                              ),
+                                          ].divide(const SizedBox(width: 4.0)),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ).animateOnPageLoad(
+                                    animationsMap['blurOnPageLoadAnimation2']!),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                ].addToEnd(const SizedBox(height: 56.0)),
+                    Container(
+                      constraints: const BoxConstraints(
+                        maxWidth: 870.0,
+                      ),
+                      decoration: const BoxDecoration(),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.max,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.max,
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                Column(
+                                  mainAxisSize: MainAxisSize.max,
+                                  children: [
+                                    FFButtonWidget(
+                                      onPressed: () async {
+                                        if (FFAppState().mkan.contains(
+                                            columnMkanRecord.reference)) {
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                'ui_text_71995f6f4a'.tr(),
+                                                style:
+                                                    FlutterFlowTheme.of(context)
+                                                        .labelMedium
+                                                        .override(
+                                                          fontFamily: 'cairo',
+                                                          color: FlutterFlowTheme
+                                                                  .of(context)
+                                                              .secondaryBackground,
+                                                          letterSpacing: 0.0,
+                                                        ),
+                                              ),
+                                              duration: const Duration(
+                                                  milliseconds: 4000),
+                                              backgroundColor:
+                                                  FlutterFlowTheme.of(context)
+                                                      .error,
+                                            ),
+                                          );
+                                        } else {
+                                          FFAppState().addcart =
+                                              FFAppState().addcart + 1;
+                                          FFAppState()
+                                              .addToCartmkss(AmaknCostmStruct(
+                                            naim: touryMkanName(
+                                                context, columnMkanRecord),
+                                            textivill:
+                                                '${FFAppState().naimdolh}- ${FFAppState().naimvillatext}',
+                                            loceshn: columnMkanRecord.location,
+                                            revmkan: columnMkanRecord.reference,
+                                          ));
+                                          FFAppState().dataSchedule =
+                                              getCurrentTimestamp;
+                                          FFAppState().fulltextSchedule =
+                                              'instant_booking'.tr();
+                                          FFAppState().textallAlmdn =
+                                              (String var1, String var2) {
+                                            return "$var1 $var2";
+                                          }(FFAppState().textallAlmdn,
+                                                  FFAppState().naimvillatext);
+                                          FFAppState().addToMkan(
+                                              columnMkanRecord.reference);
+                                          safeSetState(() {});
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                'landmark_added_success'
+                                                    .tr(namedArgs: {
+                                                  'name': touryMkanName(context,
+                                                      columnMkanRecord),
+                                                }),
+                                                style:
+                                                    FlutterFlowTheme.of(context)
+                                                        .labelMedium
+                                                        .override(
+                                                          fontFamily:
+                                                              FlutterFlowTheme.of(
+                                                                      context)
+                                                                  .labelMediumFamily,
+                                                          color: FlutterFlowTheme
+                                                                  .of(context)
+                                                              .secondaryBackground,
+                                                          letterSpacing: 0.0,
+                                                          useGoogleFonts:
+                                                              !FlutterFlowTheme
+                                                                      .of(context)
+                                                                  .labelMediumIsCustom,
+                                                        ),
+                                              ),
+                                              duration: const Duration(
+                                                  milliseconds: 4000),
+                                              backgroundColor:
+                                                  FlutterFlowTheme.of(context)
+                                                      .primary,
+                                              action: SnackBarAction(
+                                                label: 'view_my_trip'.tr(),
+                                                textColor:
+                                                    FlutterFlowTheme.of(context)
+                                                        .secondaryBackground,
+                                                onPressed: () {
+                                                  touryOpenCheckout(context);
+                                                },
+                                              ),
+                                            ),
+                                          );
+                                        }
+                                      },
+                                      text: FFLocalizations.of(context).getText(
+                                        'ci8fvgoc' /* Add */,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.add,
+                                        size: 15.0,
+                                      ),
+                                      options: FFButtonOptions(
+                                        height: 40.0,
+                                        padding: const EdgeInsetsDirectional
+                                            .fromSTEB(24.0, 0.0, 24.0, 0.0),
+                                        iconPadding: const EdgeInsetsDirectional
+                                            .fromSTEB(0.0, 0.0, 0.0, 0.0),
+                                        iconColor:
+                                            FlutterFlowTheme.of(context).error,
+                                        color: FlutterFlowTheme.of(context)
+                                            .secondaryBackground,
+                                        textStyle: FlutterFlowTheme.of(context)
+                                            .titleSmall
+                                            .override(
+                                              fontFamily:
+                                                  FlutterFlowTheme.of(context)
+                                                      .titleSmallFamily,
+                                              color:
+                                                  FlutterFlowTheme.of(context)
+                                                      .error,
+                                              letterSpacing: 0.0,
+                                              useGoogleFonts:
+                                                  !FlutterFlowTheme.of(context)
+                                                      .titleSmallIsCustom,
+                                            ),
+                                        elevation: 3.0,
+                                        borderSide: BorderSide(
+                                          color: FlutterFlowTheme.of(context)
+                                              .error,
+                                          width: 1.0,
+                                        ),
+                                        borderRadius:
+                                            BorderRadius.circular(12.0),
+                                        hoverColor: FlutterFlowTheme.of(context)
+                                            .accent1,
+                                        hoverBorderSide: BorderSide(
+                                          color: FlutterFlowTheme.of(context)
+                                              .primary,
+                                          width: 1.0,
+                                        ),
+                                        hoverTextColor:
+                                            FlutterFlowTheme.of(context)
+                                                .primaryText,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            Text(
+                              touryMkanName(context, columnMkanRecord),
+                              style: FlutterFlowTheme.of(context)
+                                  .headlineMedium
+                                  .override(
+                                    fontFamily: FlutterFlowTheme.of(context)
+                                        .headlineMediumFamily,
+                                    color: FlutterFlowTheme.of(context).primary,
+                                    letterSpacing: 0.0,
+                                    useGoogleFonts:
+                                        !FlutterFlowTheme.of(context)
+                                            .headlineMediumIsCustom,
+                                  ),
+                            ),
+                            StyledDivider(
+                              height: 16.0,
+                              thickness: 1.0,
+                              color: FlutterFlowTheme.of(context).error,
+                              lineStyle: DividerLineStyle.dotted,
+                            ),
+                            Text(
+                              FFLocalizations.of(context).getText(
+                                'cbco6jcb' /* Description */,
+                              ),
+                              style: FlutterFlowTheme.of(context)
+                                  .labelMedium
+                                  .override(
+                                    fontFamily: FlutterFlowTheme.of(context)
+                                        .labelMediumFamily,
+                                    letterSpacing: 0.0,
+                                    useGoogleFonts:
+                                        !FlutterFlowTheme.of(context)
+                                            .labelMediumIsCustom,
+                                  ),
+                            ),
+                            Text(
+                              touryMkanDescription(context, columnMkanRecord),
+                              style: FlutterFlowTheme.of(context)
+                                  .bodyMedium
+                                  .override(
+                                    fontFamily: FlutterFlowTheme.of(context)
+                                        .bodyMediumFamily,
+                                    color: FlutterFlowTheme.of(context).primary,
+                                    letterSpacing: 0.0,
+                                    useGoogleFonts:
+                                        !FlutterFlowTheme.of(context)
+                                            .bodyMediumIsCustom,
+                                  ),
+                            ),
+                            if (touryMkanAddress(context, columnMkanRecord)
+                                .isNotEmpty) ...[
+                              StyledDivider(
+                                height: 16.0,
+                                thickness: 1.0,
+                                color: FlutterFlowTheme.of(context).error,
+                                lineStyle: DividerLineStyle.dotted,
+                              ),
+                              Text(
+                                touryMkanAddress(context, columnMkanRecord),
+                                style: FlutterFlowTheme.of(context)
+                                    .bodyLarge
+                                    .override(
+                                      fontFamily: FlutterFlowTheme.of(context)
+                                          .bodyLargeFamily,
+                                      color:
+                                          FlutterFlowTheme.of(context).primary,
+                                      letterSpacing: 0.0,
+                                      useGoogleFonts:
+                                          !FlutterFlowTheme.of(context)
+                                              .bodyLargeIsCustom,
+                                    ),
+                              ),
+                            ],
+                          ].divide(const SizedBox(height: 4.0)),
+                        ).animateOnPageLoad(
+                            animationsMap['columnOnPageLoadAnimation']!),
+                      ),
+                    ),
+                  ].addToEnd(const SizedBox(height: 56.0)),
+                ),
               ),
-            ),
             );
           },
         ),

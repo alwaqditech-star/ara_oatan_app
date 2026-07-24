@@ -1,4 +1,5 @@
 import '/auth/firebase_auth/auth_util.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '/backend/api_requests/api_calls.dart';
 import '/backend/backend.dart';
 import '/flutter_flow/flutter_flow_google_map.dart';
@@ -344,9 +345,8 @@ class _AddressaddWidgetState extends State<AddressaddWidget> {
                           ),
                           FFButtonWidget(
                             onPressed: () async {
-                              final resolved =
-                                  await TouryLocationService
-                                      .resolveCurrentLocation();
+                              final resolved = await TouryLocationService
+                                  .resolveCurrentLocation();
                               if (!mounted) return;
                               if (!resolved.success) {
                                 await TouryDialogs.showLocationError(context);
@@ -451,9 +451,8 @@ class _AddressaddWidgetState extends State<AddressaddWidget> {
                             0.0, 11.0, 0.0, 0.0),
                         child: FFButtonWidget(
                           onPressed: () async {
-                            final resolved =
-                                await TouryLocationService
-                                    .resolveCurrentLocation();
+                            final resolved = await TouryLocationService
+                                .resolveCurrentLocation();
                             if (!mounted) return;
                             if (!resolved.success) {
                               await TouryDialogs.showLocationError(context);
@@ -471,65 +470,65 @@ class _AddressaddWidgetState extends State<AddressaddWidget> {
                                 (FFAppState().adressVillRev != null) &&
                                 (resolved.villageName ==
                                     FFAppState().adressVillTEXT)) {
-                                var adressuserRecordReference =
-                                    AdressuserRecord.collection.doc();
-                                await adressuserRecordReference.set({
-                                  ...createAdressuserRecordData(
-                                    user: currentUserReference,
-                                    tilet: _model.tiletTextController.text,
-                                    map: _model.googleMapsCenter,
-                                    naimVill: FFAppState().adressVillTEXT,
-                                    vill: _model.idvill,
-                                    acctev: true,
-                                    textfullAdress: FFAppState().AdressTelet,
-                                  ),
-                                  ...mapToFirestore(
-                                    {
-                                      'data_add': FieldValue.serverTimestamp(),
-                                    },
-                                  ),
-                                });
-                                _model.adressnow =
-                                    AdressuserRecord.getDocumentFromData({
-                                  ...createAdressuserRecordData(
-                                    user: currentUserReference,
-                                    tilet: _model.tiletTextController.text,
-                                    map: _model.googleMapsCenter,
-                                    naimVill: FFAppState().adressVillTEXT,
-                                    vill: _model.idvill,
-                                    acctev: true,
-                                    textfullAdress: FFAppState().AdressTelet,
-                                  ),
-                                  ...mapToFirestore(
-                                    {
-                                      'data_add': DateTime.now(),
-                                    },
-                                  ),
-                                }, adressuserRecordReference);
-
-                                context.pushNamed(
-                                    ListAdressSelectWidget.routeName);
-                              } else {
-                                await showDialog(
-                                  context: context,
-                                  builder: (alertDialogContext) {
-                                    return WebViewAware(
-                                      child: AlertDialog(
-                                        title: const Text('خطا'),
-                                        content: const Text(
-                                            'تحقّق من أن موقعك الحالي ضمن نفس المدينة، وأكمل جميع البيانات بدقة.'),
-                                        actions: [
-                                          TextButton(
-                                            onPressed: () => Navigator.pop(
-                                                alertDialogContext),
-                                            child: const Text('Ok'),
-                                          ),
-                                        ],
-                                      ),
-                                    );
+                              var adressuserRecordReference =
+                                  AdressuserRecord.collection.doc();
+                              await adressuserRecordReference.set({
+                                ...createAdressuserRecordData(
+                                  user: currentUserReference,
+                                  tilet: _model.tiletTextController.text,
+                                  map: _model.googleMapsCenter,
+                                  naimVill: FFAppState().adressVillTEXT,
+                                  vill: _model.idvill,
+                                  acctev: true,
+                                  textfullAdress: FFAppState().AdressTelet,
+                                ),
+                                ...mapToFirestore(
+                                  {
+                                    'data_add': FieldValue.serverTimestamp(),
                                   },
-                                );
-                              }
+                                ),
+                              });
+                              _model.adressnow =
+                                  AdressuserRecord.getDocumentFromData({
+                                ...createAdressuserRecordData(
+                                  user: currentUserReference,
+                                  tilet: _model.tiletTextController.text,
+                                  map: _model.googleMapsCenter,
+                                  naimVill: FFAppState().adressVillTEXT,
+                                  vill: _model.idvill,
+                                  acctev: true,
+                                  textfullAdress: FFAppState().AdressTelet,
+                                ),
+                                ...mapToFirestore(
+                                  {
+                                    'data_add': DateTime.now(),
+                                  },
+                                ),
+                              }, adressuserRecordReference);
+
+                              context
+                                  .pushNamed(ListAdressSelectWidget.routeName);
+                            } else {
+                              await showDialog(
+                                context: context,
+                                builder: (alertDialogContext) {
+                                  return WebViewAware(
+                                    child: AlertDialog(
+                                      title: Text('ui_text_b6f51cadc4'.tr()),
+                                      content: Text('ui_text_5eac766a7c'.tr()),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () =>
+                                              Navigator.pop(alertDialogContext),
+                                          child:
+                                              Text('ui_text_b0a98216a3'.tr()),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              );
+                            }
 
                             safeSetState(() {});
                           },

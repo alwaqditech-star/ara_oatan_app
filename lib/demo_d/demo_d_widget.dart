@@ -11,6 +11,7 @@ import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/flutter_flow_widgets.dart';
 import '/flutter_flow/custom_functions.dart' as functions;
+import '/core/toury_geo_aliases.dart';
 import '/index.dart';
 import 'package:collection/collection.dart';
 import 'dart:async';
@@ -24,9 +25,13 @@ import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:provider/provider.dart';
 import 'package:webviewx_plus/webviewx_plus.dart';
 import '/core/app_ux_widgets.dart';
+import '/core/toury_google_map_panel.dart';
+import '/core/toury_maps_config.dart';
 import '/core/toury_checkout_state.dart';
 import '/core/toury_firestore_cache.dart';
+import '/core/toury_geo_display.dart';
 import '/core/toury_image.dart';
+import '/core/toury_location_service.dart';
 import 'demo_d_model.dart';
 export 'demo_d_model.dart';
 
@@ -119,6 +124,8 @@ class _DemoDWidgetState extends State<DemoDWidget>
       final result = await TouryLocationService.syncCountryFromGps(
         storedCountryName: FFAppState().naimdolh,
         storedCountryRef: FFAppState().dolh,
+        storedCityName: FFAppState().naimvillatext,
+        storedCityCoords: FFAppState().latlngvill,
       );
       if (!mounted) return;
 
@@ -140,8 +147,11 @@ class _DemoDWidgetState extends State<DemoDWidget>
 
       if (result.resolved != null &&
           (result.wasCorrected ||
+              result.wasCityCorrected ||
               _model.dolh == null ||
-              _model.dolh!.isEmpty)) {
+              _model.dolh!.isEmpty ||
+              FFAppState().naimvillatext.trim().isEmpty ||
+              FFAppState().villa == null)) {
         await _bindResolvedLocation(result.resolved!);
       }
 
@@ -169,11 +179,11 @@ class _DemoDWidgetState extends State<DemoDWidget>
 
     // On page load action.
     SchedulerBinding.instance.addPostFrameCallback((_) async {
-      if (FFAppState().MyserStartPay == true) {
+      if (FFAppState().paymentInProgress == true) {
         context.pushNamed(
-          PayMoyserOKWidget.routeName,
+          PaymentConfirmWidget.routeName,
           queryParameters: {
-            'mnwebView': serializeParam(
+            'fromWebView': serializeParam(
               false,
               ParamType.bool,
             ),
@@ -251,12 +261,15 @@ class _DemoDWidgetState extends State<DemoDWidget>
     _model.resolvedCountry = resolved.country;
     _model.dol = resolved.country;
     _model.lastResolved = resolved;
-    if (resolved.country != null) {
-      FFAppState().dolh = resolved.country!.reference;
-      FFAppState().naimdolh = resolved.country!.naim;
+    // Always apply via location service so display names follow UI locale
+    // (never force Arabic `.naim` into ky/ru/en chrome).
+    if (resolved.country != null ||
+        resolved.village != null ||
+        (resolved.cityName != null && resolved.cityName!.isNotEmpty)) {
+      TouryLocationService.applyResolvedToAppState(resolved);
     } else if (resolved.countryName != null &&
         resolved.countryName!.isNotEmpty) {
-      FFAppState().naimdolh = resolved.countryName!;
+      TouryLocationService.applyResolvedToAppState(resolved);
     }
     FFAppState().LOceshtoaddAdress = resolved.coordinatesString;
     FFAppState().IsLnstantAddress = true;
@@ -353,9 +366,9 @@ class _DemoDWidgetState extends State<DemoDWidget>
     final villageRef = _model.mdenhVill!.reference;
 
     FFAppState().dolh = _model.dol?.reference;
-    FFAppState().naimdolh = _model.dol!.naim;
+    FFAppState().naimdolh = touryLocalizedCountryLabel(_model.dol!);
     FFAppState().villnow = villageRef;
-    FFAppState().villtextnow = _model.mdenhVill!.naim;
+    FFAppState().villtextnow = touryLocalizedVillageLabel(_model.mdenhVill!);
     FFAppState().addcart = 0;
     FFAppState().cartmkss = [];
     FFAppState().cartPriceSummary = [];
@@ -382,12 +395,14 @@ class _DemoDWidgetState extends State<DemoDWidget>
     FFAppState().fulltextSchedule = '';
     FFAppState().Minimumhours = 0;
     FFAppState().mkan = [];
-    FFAppState().villa = villageRef;
+    FFAppState().villa = touryCanonicalVillageRef(villageRef);
     FFAppState().latlngvill = _model.mdenhVill?.latLing;
     FFAppState().mdenh = _model.mdenhVill?.cities;
-    FFAppState().vil = villageRef;
-    FFAppState().naimmdenh = _model.mdenhVill!.naimciteText;
-    FFAppState().naimvillatext = _model.mdenhVill!.naim;
+    FFAppState().vil = touryCanonicalVillageRef(villageRef);
+    FFAppState().naimmdenh =
+        touryLocalizedCityCiteLabel(_model.mdenhVill!);
+    FFAppState().naimvillatext =
+        touryLocalizedVillageLabel(_model.mdenhVill!);
     FFAppState().AdressTelet = _model.mdenh ?? '';
     FFAppState().fullAdress = _model.adress ?? '';
     FFAppState().payth = '';
@@ -453,9 +468,10 @@ class _DemoDWidgetState extends State<DemoDWidget>
   }
 
   void _pushLandmarksList(DocumentReference villageRef) {
-    TouryFirestoreCache.prefetchMkanFirstPage(villageRef);
-    FFAppState().villa = villageRef;
-    FFAppState().vil ??= villageRef;
+    final canonical = touryCanonicalVillageRef(villageRef);
+    TouryFirestoreCache.prefetchMkanFirstPage(canonical);
+    FFAppState().villa = canonical;
+    FFAppState().vil ??= canonical;
     FFAppState().cartmkss = [];
     FFAppState().addcart = 0;
     FFAppState().mkan = [];
@@ -469,7 +485,7 @@ class _DemoDWidgetState extends State<DemoDWidget>
       ListViWidget.routeName,
       queryParameters: {
         'cite': serializeParam(
-          villageRef,
+          canonical,
           ParamType.DocumentReference,
         ),
       }.withoutNulls,
@@ -1963,80 +1979,21 @@ class _DemoDWidgetState extends State<DemoDWidget>
                                           ),
                                         if ((widget.isSpeed != false) &&
                                             (_model.viewINFO == true))
-                                          Container(
-                                            width: double.infinity,
-                                            height: TouryLayout.mapPanelHeight(context),
-                                            decoration: BoxDecoration(
-                                              color: Colors.white,
-                                              borderRadius:
-                                                  const BorderRadius.only(
-                                                bottomLeft:
-                                                    Radius.circular(7.0),
-                                                bottomRight:
-                                                    Radius.circular(7.0),
-                                                topLeft: Radius.circular(7.0),
-                                                topRight: Radius.circular(7.0),
-                                              ),
-                                            ),
-                                            child: Container(
-                                              width: double.infinity,
-                                              height: double.infinity,
-                                              decoration: BoxDecoration(
-                                                color: const Color(0x40000000),
-                                                borderRadius:
-                                                    BorderRadius.circular(16.0),
-                                              ),
-                                              child: Stack(
-                                                children: [
-                                                  const Stack(
-                                                    children: [],
-                                                  ),
-                                                  FlutterFlowGoogleMap(
-                                                    controller: _model
-                                                        .googleMapsController,
-                                                    onCameraIdle: _onMapCameraIdle,
-
-                                                   initialLocation: _model.googleMapsCenter ??
-    _model.loceshn ??
-    _defaultSaudiLocation,
-
-                                                    markerColor:
-                                                        GoogleMarkerColor
-                                                            .violet,
-                                                    mapType: MapType.normal,
-                                                    style:
-                                                        GoogleMapStyle.standard,
-                                                    initialZoom: 16.0,
-                                                    allowInteraction: true,
-                                                    allowZoom: true,
-                                                    showZoomControls: false,
-                                                    showLocation: false,
-                                                    showCompass: false,
-                                                    showMapToolbar: false,
-                                                    showTraffic: false,
-                                                    centerMapOnMarkerTap: false,
-                                                    mapTakesGesturePreference:
-                                                        false,
-                                                  ),
-                                                  Align(
-                                                    alignment:
-                                                        const AlignmentDirectional(
-                                                            0.0, 0.0),
-                                                    child: PointerInterceptor(
-                                                      intercepting: isWeb,
-                                                      child: Icon(
-                                                        Icons.location_on,
-                                                        color:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .error,
-                                                        size: 38.0,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
+                                          TouryMapPanel(
+                                            controller:
+                                                _model.googleMapsController,
+                                            onCameraIdle: _onMapCameraIdle,
+                                            initialLocation:
+                                                _model.googleMapsCenter ??
+                                                    _model.loceshn ??
+                                                    TouryMapsConfig
+                                                        .defaultCenter,
+                                            height: TouryLayout.mapPanelHeight(
+                                                context),
+                                            initialZoom: 16,
+                                            showCenterPin: true,
+                                            showMyLocation: true,
+                                            showZoomControls: true,
                                           ),
                                       ]
                                           .divide(const SizedBox(height: 24.0))

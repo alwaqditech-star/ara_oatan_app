@@ -246,10 +246,20 @@ class OrderRecord extends FirestoreRecord {
   PaymentMethod? get paymentMethod => _paymentMethod;
   bool hasPaymentMethod() => _paymentMethod != null;
 
-  // "idMoyser" field.
+  // "ngeniusOrderId" field — Network International payment reference.
+  String? _ngeniusOrderId;
+  String get ngeniusOrderId => _ngeniusOrderId ?? '';
+  bool hasNgeniusOrderId() => _ngeniusOrderId != null;
+
+  /// مرجع الدفع (يقرأ الحقل الجديد أو idMoyser للطلبات القديمة).
+  String get paymentGatewayOrderId =>
+      ngeniusOrderId.isNotEmpty ? ngeniusOrderId : (_idMoyser ?? '');
+
+  // "idMoyser" field — legacy, read-only fallback.
   String? _idMoyser;
-  String get idMoyser => _idMoyser ?? '';
-  bool hasIdMoyser() => _idMoyser != null;
+  @Deprecated('Use ngeniusOrderId')
+  String get idMoyser => paymentGatewayOrderId;
+  bool hasIdMoyser() => hasNgeniusOrderId() || _idMoyser != null;
 
   // "NotSestem" field.
   String? _notSestem;
@@ -339,6 +349,8 @@ class OrderRecord extends FirestoreRecord {
     _paymentMethod = snapshotData['PaymentMethod'] is PaymentMethod
         ? snapshotData['PaymentMethod']
         : deserializeEnum<PaymentMethod>(snapshotData['PaymentMethod']);
+    _ngeniusOrderId = (snapshotData['ngeniusOrderId'] ?? snapshotData['idMoyser'])
+        as String?;
     _idMoyser = snapshotData['idMoyser'] as String?;
     _notSestem = snapshotData['NotSestem'] as String?;
     _endTime = snapshotData['endTime'] as DateTime?;
@@ -425,7 +437,7 @@ Map<String, dynamic> createOrderRecordData({
   bool? revewSendClent,
   double? srSAAH,
   PaymentMethod? paymentMethod,
-  String? idMoyser,
+  String? ngeniusOrderId,
   String? notSestem,
   DateTime? endTime,
   DateTime? start,
@@ -478,7 +490,7 @@ Map<String, dynamic> createOrderRecordData({
       'revewSendClent': revewSendClent,
       'SrSAAH': srSAAH,
       'PaymentMethod': paymentMethod,
-      'idMoyser': idMoyser,
+      'ngeniusOrderId': ngeniusOrderId,
       'NotSestem': notSestem,
       'endTime': endTime,
       'START': start,
@@ -546,7 +558,7 @@ class OrderRecordDocumentEquality implements Equality<OrderRecord> {
         e1?.revewSendClent == e2?.revewSendClent &&
         e1?.srSAAH == e2?.srSAAH &&
         e1?.paymentMethod == e2?.paymentMethod &&
-        e1?.idMoyser == e2?.idMoyser &&
+        e1?.ngeniusOrderId == e2?.ngeniusOrderId &&
         e1?.notSestem == e2?.notSestem &&
         e1?.endTime == e2?.endTime &&
         e1?.start == e2?.start &&
@@ -603,7 +615,7 @@ class OrderRecordDocumentEquality implements Equality<OrderRecord> {
         e?.revewSendClent,
         e?.srSAAH,
         e?.paymentMethod,
-        e?.idMoyser,
+        e?.ngeniusOrderId,
         e?.notSestem,
         e?.endTime,
         e?.start,

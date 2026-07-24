@@ -1,3 +1,6 @@
+import '/core/toury_booking_status_localizer.dart';
+import '/core/toury_order_meta.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/api_requests/api_calls.dart';
 import '/backend/backend.dart';
@@ -152,7 +155,9 @@ class _TfaselOrderWidgetState extends State<TfaselOrderWidget>
               },
             ),
             title: Text(
-              'تفاصيل الطلب#${tfaselOrderOrderRecord.iDorder}',
+              'order_details_number'.tr(namedArgs: {
+                'id': tfaselOrderOrderRecord.iDorder.toString(),
+              }),
               style: FlutterFlowTheme.of(context).titleSmall.override(
                     fontFamily: FlutterFlowTheme.of(context).titleSmallFamily,
                     color: Colors.white,
@@ -171,6 +176,78 @@ class _TfaselOrderWidgetState extends State<TfaselOrderWidget>
               child: Column(
                 mainAxisSize: MainAxisSize.max,
                 children: [
+                  if (tfaselOrderOrderRecord.isDriverEnRoute &&
+                      (tfaselOrderOrderRecord.etaLabel().isNotEmpty ||
+                          tfaselOrderOrderRecord.driverLivePosition != null))
+                    Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                          16.0, 12.0, 16.0, 0.0),
+                      child: Container(
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE0F2F1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFF00897B)),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.directions_car_filled,
+                                color: Color(0xFF00695C),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      tfaselOrderOrderRecord
+                                              .naimMndobText.isNotEmpty
+                                          ? 'المندوب: ${tfaselOrderOrderRecord.naimMndobText}'
+                                          : 'المندوب في الطريق',
+                                      style: const TextStyle(
+                                        fontFamily: 'cairo',
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    if (tfaselOrderOrderRecord
+                                        .etaLabel()
+                                        .isNotEmpty)
+                                      Text(
+                                        tfaselOrderOrderRecord.etaLabel(),
+                                        style: const TextStyle(
+                                          fontFamily: 'cairo',
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              if (tfaselOrderOrderRecord.driverLivePosition !=
+                                  null)
+                                FlutterFlowIconButton(
+                                  borderRadius: 8,
+                                  buttonSize: 40,
+                                  icon: const Icon(Icons.map_rounded),
+                                  onPressed: () {
+                                    context.pushNamed(
+                                      MapTrdemoWidget.routeName,
+                                      queryParameters: {
+                                        'idd': serializeParam(
+                                          tfaselOrderOrderRecord.reference,
+                                          ParamType.DocumentReference,
+                                        ),
+                                      }.withoutNulls,
+                                    );
+                                  },
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   Padding(
                     padding: const EdgeInsetsDirectional.fromSTEB(
                         0.0, 0.0, 0.0, 12.0),
@@ -234,7 +311,14 @@ class _TfaselOrderWidgetState extends State<TfaselOrderWidget>
                                             padding: const EdgeInsetsDirectional
                                                 .fromSTEB(0.0, 4.0, 0.0, 0.0),
                                             child: Text(
-                                              columnOrderRecord.halhText,
+                                              BookingStatusLocalizer.label(
+                                                context,
+                                                statusCode:
+                                                    columnOrderRecord
+                                                        .statusCode,
+                                                halhText:
+                                                    columnOrderRecord.halhText,
+                                              ),
                                               textAlign: TextAlign.center,
                                               style:
                                                   FlutterFlowTheme.of(context)
@@ -367,12 +451,14 @@ class _TfaselOrderWidgetState extends State<TfaselOrderWidget>
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Text(
-                                        'وقت الطلب: ${dateTimeFormat(
-                                          "relative",
-                                          columnOrderRecord.dataOrder,
-                                          locale: FFLocalizations.of(context)
-                                              .languageCode,
-                                        )}',
+                                        'order_time_label'.tr(namedArgs: {
+                                          'time': dateTimeFormat(
+                                            "relative",
+                                            columnOrderRecord.dataOrder,
+                                            locale: FFLocalizations.of(context)
+                                                .languageCode,
+                                          ),
+                                        }),
                                         style: FlutterFlowTheme.of(context)
                                             .bodySmall
                                             .override(
@@ -445,7 +531,7 @@ class _TfaselOrderWidgetState extends State<TfaselOrderWidget>
                                               .fromSTEB(0.0, 11.0, 0.0, 0.0),
                                           child: FFButtonWidget(
                                             onPressed: () async {
-                                              FFAppState().TypeHgzPAYMOYSER =
+                                              FFAppState().paymentFlowKind =
                                                   TypeHgz.Saat;
                                               FFAppState().revOrderSaatExtr =
                                                   columnOrderRecord.reference;
@@ -666,7 +752,7 @@ class _TfaselOrderWidgetState extends State<TfaselOrderWidget>
                                           decoration: BoxDecoration(
                                             color: FlutterFlowTheme.of(context)
                                                 .primary,
-                                              image: DecorationImage(
+                                            image: DecorationImage(
                                               fit: BoxFit.cover,
                                               image: touryNetworkImageProvider(
                                                 tfaselOrderOrderRecord
@@ -1306,7 +1392,9 @@ class _TfaselOrderWidgetState extends State<TfaselOrderWidget>
                                             child: Image.asset(
                                               'assets/images/noTransactions.png',
                                               width: 200.0,
-                                              height: TouryLayout.emptyStateImageHeight(context),
+                                              height: TouryLayout
+                                                  .emptyStateImageHeight(
+                                                      context),
                                               fit: BoxFit.fitWidth,
                                             ),
                                           );
@@ -1755,8 +1843,7 @@ class _TfaselOrderWidgetState extends State<TfaselOrderWidget>
                       ),
                       if ((tfaselOrderOrderRecord.paymentMethod ==
                               PaymentMethod.OnlinePayment) &&
-                          (tfaselOrderOrderRecord.halhText ==
-                              'بإنتظار قبول المندوب'))
+                          tfaselOrderOrderRecord.isPending)
                         Padding(
                           padding: const EdgeInsetsDirectional.fromSTEB(
                               0.0, 0.0, 0.0, 11.0),
@@ -1775,25 +1862,30 @@ class _TfaselOrderWidgetState extends State<TfaselOrderWidget>
                                               builder: (alertDialogContext) {
                                                 return WebViewAware(
                                                   child: AlertDialog(
-                                                    title: const Text(
-                                                        'إلغاء الطلب'),
-                                                    content: const Text(
-                                                        'هل أنت متأكد من إلغاء الطلب وإسترداد المبلغ ؟'),
+                                                    title: Text(
+                                                        'ui_text_b4bbf18b10'
+                                                            .tr()),
+                                                    content: Text(
+                                                        'ui_text_cff8cb30ef'
+                                                            .tr()),
                                                     actions: [
                                                       TextButton(
                                                         onPressed: () =>
                                                             Navigator.pop(
                                                                 alertDialogContext,
                                                                 false),
-                                                        child: const Text('لا'),
+                                                        child: Text(
+                                                            'ui_text_5c528d9fa3'
+                                                                .tr()),
                                                       ),
                                                       TextButton(
                                                         onPressed: () =>
                                                             Navigator.pop(
                                                                 alertDialogContext,
                                                                 true),
-                                                        child: const Text(
-                                                            'نعم إلغاء الطلب'),
+                                                        child: Text(
+                                                            'ui_text_23ef9d7d03'
+                                                                .tr()),
                                                       ),
                                                     ],
                                                   ),
@@ -1803,8 +1895,9 @@ class _TfaselOrderWidgetState extends State<TfaselOrderWidget>
                                             false;
                                     if (confirmDialogResponse) {
                                       _model.apiResult6nt =
-                                          await MyserRefundCall.call(
-                                        id: tfaselOrderOrderRecord.idMoyser,
+                                          await NGeniusPaymentRefundCall.call(
+                                        id: tfaselOrderOrderRecord
+                                            .paymentGatewayOrderId,
                                       );
 
                                       if ((_model.apiResult6nt?.succeeded ??
@@ -1816,11 +1909,17 @@ class _TfaselOrderWidgetState extends State<TfaselOrderWidget>
                                           notSestem:
                                               'تم إلغاء الطلب من قبل العميل',
                                         ));
+                                        await widget.idorder!.reference.set(
+                                          {
+                                            'status_code': 'cancelled',
+                                          },
+                                          SetOptions(merge: true),
+                                        );
                                         ScaffoldMessenger.of(context)
                                             .showSnackBar(
                                           SnackBar(
                                             content: Text(
-                                              'تم إلغاء الطلب بنجاح',
+                                              'ui_text_eae6165343'.tr(),
                                               style: TextStyle(
                                                 fontFamily: 'cairo',
                                                 color:
@@ -1845,7 +1944,7 @@ class _TfaselOrderWidgetState extends State<TfaselOrderWidget>
                                             .showSnackBar(
                                           SnackBar(
                                             content: Text(
-                                              'لايمكنك إلغاء الطلب بسبب تجاوز الوقت للالغاء يرجى التواصل مع فريق الدعم',
+                                              'ui_text_860c735760'.tr(),
                                               style: TextStyle(
                                                 fontFamily: 'cairo',
                                                 color:
@@ -1861,7 +1960,8 @@ class _TfaselOrderWidgetState extends State<TfaselOrderWidget>
                                             action: SnackBarAction(
                                               label: 'تواصل معنا',
                                               onPressed: () async {
-                                                 await launchURL('https://wa.me/966533356126');
+                                                await launchURL(
+                                                    'https://wa.me/966533356126');
                                               },
                                             ),
                                           ),
@@ -1915,9 +2015,7 @@ class _TfaselOrderWidgetState extends State<TfaselOrderWidget>
                         ),
                       if ((tfaselOrderOrderRecord.paymentMethod ==
                               PaymentMethod.Cash) &&
-                          (tfaselOrderOrderRecord.halhOrder == Halh.Pending) &&
-                          (tfaselOrderOrderRecord.halhText ==
-                              'بإنتظار قبول المندوب'))
+                          tfaselOrderOrderRecord.isPending)
                         Padding(
                           padding: const EdgeInsetsDirectional.fromSTEB(
                               0.0, 0.0, 0.0, 11.0),
@@ -1936,25 +2034,30 @@ class _TfaselOrderWidgetState extends State<TfaselOrderWidget>
                                               builder: (alertDialogContext) {
                                                 return WebViewAware(
                                                   child: AlertDialog(
-                                                    title: const Text(
-                                                        'إلغاء الطلب'),
-                                                    content: const Text(
-                                                        'هل أنت متأكد من إلغاء الطلب وإسترداد المبلغ ؟'),
+                                                    title: Text(
+                                                        'ui_text_b4bbf18b10'
+                                                            .tr()),
+                                                    content: Text(
+                                                        'ui_text_cff8cb30ef'
+                                                            .tr()),
                                                     actions: [
                                                       TextButton(
                                                         onPressed: () =>
                                                             Navigator.pop(
                                                                 alertDialogContext,
                                                                 false),
-                                                        child: const Text('لا'),
+                                                        child: Text(
+                                                            'ui_text_5c528d9fa3'
+                                                                .tr()),
                                                       ),
                                                       TextButton(
                                                         onPressed: () =>
                                                             Navigator.pop(
                                                                 alertDialogContext,
                                                                 true),
-                                                        child: const Text(
-                                                            'نعم إلغاء الطلب'),
+                                                        child: Text(
+                                                            'ui_text_23ef9d7d03'
+                                                                .tr()),
                                                       ),
                                                     ],
                                                   ),
@@ -1970,11 +2073,17 @@ class _TfaselOrderWidgetState extends State<TfaselOrderWidget>
                                         notSestem:
                                             'تم إلغاء الطلب من قبل العميل',
                                       ));
+                                      await widget.idorder!.reference.set(
+                                        {
+                                          'status_code': 'cancelled',
+                                        },
+                                        SetOptions(merge: true),
+                                      );
                                       ScaffoldMessenger.of(context)
                                           .showSnackBar(
                                         SnackBar(
                                           content: Text(
-                                            'تم إلغاء الطلب بنجاح',
+                                            'ui_text_eae6165343'.tr(),
                                             style: TextStyle(
                                               fontFamily: 'cairo',
                                               color:
@@ -2112,10 +2221,10 @@ class _TfaselOrderWidgetState extends State<TfaselOrderWidget>
                                 ),
                                 Flexible(
                                   child: FFButtonWidget(
-                                   onPressed: () async {
-  await launchURL('https://wa.me/966533356126');
-},
-
+                                    onPressed: () async {
+                                      await launchURL(
+                                          'https://wa.me/966533356126');
+                                    },
                                     text: FFLocalizations.of(context).getText(
                                       'pn9qf61t' /* WhatsApp */,
                                     ),

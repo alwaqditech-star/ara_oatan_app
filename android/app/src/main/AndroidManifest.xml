@@ -9,7 +9,7 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" tools:replace="android:maxSdkVersion"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
-        android:label="توري تاكسي"
+        android:label="@string/app_name"
         tools:replace="android:label"
         android:icon="@mipmap/launcher_icon"
         android:requestLegacyExternalStorage="true"
@@ -70,7 +70,7 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        <meta-data android:name="com.google.android.geo.API_KEY" android:value="AIzaSyBaX8_V0vDn7hI0JKciKL50q4PWwkjdlqE"/>
+        <meta-data android:name="com.google.android.geo.API_KEY" android:value="AIzaSyD5G1uXTPM2DP-5ZkeLQA_7FsFjxNWOIzM"/>
 
         <meta-data android:name="com.google.android.gms.wallet.api.enabled" android:value="true"/>
 

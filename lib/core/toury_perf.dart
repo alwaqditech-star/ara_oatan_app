@@ -12,6 +12,13 @@ abstract final class TouryPerf {
 
   /// قوائم داخل ScrollView واحد — لا تتنافس مع التمرير الرئيسي.
   static const nestedListPhysics = NeverScrollableScrollPhysics();
+
+  /// فك التركيز فقط عند وجود لوحة مفاتيح مفتوحة — لا يبطّئ كل ضغطة.
+  static void unfocusIfNeeded(BuildContext context) {
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary == null || !primary.hasFocus) return;
+    primary.unfocus();
+  }
 }
 
 extension TouryPerfAnimateX on Widget {

@@ -4,6 +4,7 @@ import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/flutter_flow_widgets.dart';
 import '/index.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'support_model.dart';
@@ -211,7 +212,10 @@ class _SupportWidgetState extends State<SupportWidget> {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      'تذكرة رقم ${listViewSupportRecord.id.toString()}',
+                                      'support_ticket_number'.tr(namedArgs: {
+                                        'id':
+                                            listViewSupportRecord.id.toString(),
+                                      }),
                                       style: FlutterFlowTheme.of(context)
                                           .titleMedium
                                           .override(
@@ -391,10 +395,9 @@ class _SupportWidgetState extends State<SupportWidget> {
                           ),
                           Flexible(
                             child: FFButtonWidget(
-                             onPressed: () async {
-  await launchURL('https://wa.me/966533356126');
-},
-
+                              onPressed: () async {
+                                await launchURL('https://wa.me/966533356126');
+                              },
                               text: FFLocalizations.of(context).getText(
                                 '9964fm48' /* WhatsApp */,
                               ),

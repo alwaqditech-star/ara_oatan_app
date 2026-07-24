@@ -1,4 +1,5 @@
 import '/auth/firebase_auth/auth_util.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '/backend/backend.dart';
 import '/flutter_flow/flutter_flow_icon_button.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
@@ -159,10 +160,9 @@ class _PaymetHostreWidgetState extends State<PaymetHostreWidget> {
                           ),
                           Flexible(
                             child: FFButtonWidget(
-                             onPressed: () async {
-  await launchURL('https://wa.me/966533356126');
-},
-
+                              onPressed: () async {
+                                await launchURL('https://wa.me/966533356126');
+                              },
                               text: FFLocalizations.of(context).getText(
                                 'mkpy4art' /* WhatsApp */,
                               ),
@@ -388,7 +388,8 @@ class _PaymetHostreWidgetState extends State<PaymetHostreWidget> {
                                                               .showSnackBar(
                                                             SnackBar(
                                                               content: Text(
-                                                                'تم النسخ',
+                                                                'ui_text_5a9a57155e'
+                                                                    .tr(),
                                                                 style:
                                                                     TextStyle(
                                                                   fontFamily:

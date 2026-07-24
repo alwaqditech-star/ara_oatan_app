@@ -1,3 +1,4 @@
+import '/core/toury_mkan_i18n.dart';
 import '/backend/backend.dart';
 import '/flutter_flow/flutter_flow_icon_button.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
@@ -172,7 +173,7 @@ class _List3WidgetState extends State<List3Widget> {
                           color: Colors.transparent,
                           child: ListTile(
                             title: Text(
-                              listViewMkanRecord.naim,
+                              touryMkanName(context, listViewMkanRecord),
                               style: FlutterFlowTheme.of(context)
                                   .titleLarge
                                   .override(
@@ -185,7 +186,7 @@ class _List3WidgetState extends State<List3Widget> {
                                   ),
                             ),
                             subtitle: Text(
-                              listViewMkanRecord.osf,
+                              touryMkanDescription(context, listViewMkanRecord),
                               style: FlutterFlowTheme.of(context)
                                   .labelMedium
                                   .override(

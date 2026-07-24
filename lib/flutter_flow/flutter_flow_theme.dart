@@ -34,11 +34,19 @@ abstract class FlutterFlowTheme {
       ? _prefs?.remove(kThemeModeKey)
       : _prefs?.setBool(kThemeModeKey, mode == ThemeMode.dark);
 
+  static FlutterFlowTheme? _lightCache;
+  static FlutterFlowTheme? _darkCache;
+  static DeviceSize? _cachedDeviceSize;
+  static Typography? _cachedTypography;
+  static FlutterFlowTheme? _cachedTypographyTheme;
+
   static FlutterFlowTheme of(BuildContext context) {
     deviceSize = getDeviceSize(context);
-    return Theme.of(context).brightness == Brightness.dark
-        ? DarkModeTheme()
-        : LightModeTheme();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    if (isDark) {
+      return _darkCache ??= DarkModeTheme();
+    }
+    return _lightCache ??= LightModeTheme();
   }
 
   @Deprecated('Use primary instead')
@@ -140,11 +148,21 @@ abstract class FlutterFlowTheme {
   bool get bodySmallIsCustom => typography.bodySmallIsCustom;
   TextStyle get bodySmall => typography.bodySmall;
 
-  Typography get typography => {
-        DeviceSize.mobile: MobileTypography(this),
-        DeviceSize.tablet: TabletTypography(this),
-        DeviceSize.desktop: DesktopTypography(this),
-      }[deviceSize]!;
+  Typography get typography {
+    if (_cachedTypography != null &&
+        _cachedDeviceSize == deviceSize &&
+        identical(_cachedTypographyTheme, this)) {
+      return _cachedTypography!;
+    }
+    _cachedDeviceSize = deviceSize;
+    _cachedTypographyTheme = this;
+    _cachedTypography = switch (deviceSize) {
+      DeviceSize.mobile => MobileTypography(this),
+      DeviceSize.tablet => TabletTypography(this),
+      DeviceSize.desktop => DesktopTypography(this),
+    };
+    return _cachedTypography!;
+  }
 }
 
 DeviceSize getDeviceSize(BuildContext context) {
@@ -554,11 +572,11 @@ class DarkModeTheme extends FlutterFlowTheme {
   late Color primary = const Color(0xFF0AE6C8);
   late Color secondary = const Color(0xFF39D2C0);
   late Color tertiary = const Color(0xFF1A786E);
-  late Color alternate = const Color(0xFF2D3D3C);
-  late Color primaryText = const Color(0xFFE8FAF8);
-  late Color secondaryText = const Color(0xFF95A1AC);
-  late Color primaryBackground = const Color(0xFF1D2428);
-  late Color secondaryBackground = const Color(0xFF252D32);
+  late Color alternate = const Color(0xFF3D4F4E);
+  late Color primaryText = const Color(0xFFF2FBFA);
+  late Color secondaryText = const Color(0xFFB8C8C6);
+  late Color primaryBackground = const Color(0xFF151B1F);
+  late Color secondaryBackground = const Color(0xFF1E262B);
   late Color accent1 = const Color(0x4C4B39EF);
   late Color accent2 = const Color(0x4D39D2C0);
   late Color accent3 = const Color(0x4DEE8B60);

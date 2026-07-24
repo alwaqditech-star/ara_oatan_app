@@ -74,7 +74,10 @@ bool touryAddCustomPlaceToCart({
   if (app.naimvillatext.trim().isNotEmpty) {
     app.textallAlmdn = '${app.textallAlmdn} ${app.naimvillatext}'.trim();
   }
-  app.Minimumhours = (app.addcart / 2).toInt();
+  app.Minimumhours = touryMinimumBookingHours(
+    landmarkCount: app.cartmkss.length,
+    driverGuide: app.DriverGuideState,
+  );
   tourySyncBookingFlags();
   app.update(() {});
 

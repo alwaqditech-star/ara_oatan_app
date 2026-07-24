@@ -1,5 +1,6 @@
 import 'package:ara_oatan_app/core/custom_text_tr.dart';
 
+import '/core/toury_mkan_i18n.dart';
 import '/backend/backend.dart';
 import '/flutter_flow/flutter_flow_icon_button.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
@@ -134,7 +135,7 @@ class _AaaaaWidgetState extends State<AaaaaWidget> {
                         color: Colors.transparent,
                         child: ListTile(
                           title: Text(
-                            columnMkanRecord.naim,
+                            touryMkanName(context, columnMkanRecord),
                             style: FlutterFlowTheme.of(context)
                                 .titleLarge
                                 .override(

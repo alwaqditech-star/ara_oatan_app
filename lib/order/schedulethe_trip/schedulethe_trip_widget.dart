@@ -1,4 +1,5 @@
 import '/flutter_flow/flutter_flow_calendar.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '/flutter_flow/flutter_flow_drop_down.dart';
 import '/flutter_flow/flutter_flow_icon_button.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
@@ -576,14 +577,13 @@ class _ScheduletheTripWidgetState extends State<ScheduletheTripWidget> {
                             builder: (alertDialogContext) {
                               return WebViewAware(
                                 child: AlertDialog(
-                                  title: const Text('Error'),
-                                  content: const Text(
-                                      'يرجى التحقق من التاريخ والوقت'),
+                                  title: Text('ui_text_7f2f6a15cf'.tr()),
+                                  content: Text('ui_text_9262ef60ec'.tr()),
                                   actions: [
                                     TextButton(
                                       onPressed: () =>
                                           Navigator.pop(alertDialogContext),
-                                      child: const Text('Ok'),
+                                      child: Text('ui_text_b0a98216a3'.tr()),
                                     ),
                                   ],
                                 ),

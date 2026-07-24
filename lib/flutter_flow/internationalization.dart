@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '/core/toury_locale_loader.dart';
 
 const _kLocaleStorageKey = '__locale_key__';
 
@@ -13,8 +17,21 @@ class FFLocalizations {
   static FFLocalizations of(BuildContext context) =>
       Localizations.of<FFLocalizations>(context, FFLocalizations)!;
 
-  static List<String> languages() =>
-      ['en', 'ar', 'zh_Hans', 'tr', 'ur', 'ru', 'az', 'ka','ky','fr', 'id'];
+  static List<String> _languages = const ['en'];
+
+  static List<String> languages() => List.unmodifiable(_languages);
+
+  static void configureLanguages(Iterable<Locale> locales) {
+    _languages = locales.map((locale) {
+      if (locale.scriptCode != null && locale.scriptCode!.isNotEmpty) {
+        return '${locale.languageCode}_${locale.scriptCode}';
+      }
+      if (locale.countryCode != null && locale.countryCode!.isNotEmpty) {
+        return '${locale.languageCode}_${locale.countryCode}';
+      }
+      return locale.languageCode;
+    }).toSet().toList(growable: false);
+  }
 
   static late SharedPreferences _prefs;
   static bool _prefsReady = false;
@@ -50,11 +67,58 @@ class FFLocalizations {
   String getText(String key) {
     final map = kTranslationsMap[key] ?? {};
     final lang = locale.toString();
-    final text = map[lang] ?? '';
+    final languageCode = locale.languageCode;
+    final text = _cleanLocalizedText(
+      map[lang] ?? map[languageCode] ?? '',
+    );
     if (text.isNotEmpty) {
       return text;
     }
-    return map['en'] ?? '';
+
+    final en = _cleanLocalizedText(map['en'] ?? '');
+    if (languageCode == 'en') {
+      return en;
+    }
+
+    // Bridge FF hash keys → EasyLocalization phrase/id keys without leaking EN.
+    if (en.isNotEmpty) {
+      final bridged = TouryCachedAssetLoader.translate(en, locale);
+      if (bridged != null && bridged.isNotEmpty) {
+        return bridged;
+      }
+    }
+    final ar = _cleanLocalizedText(map['ar'] ?? '');
+    if (languageCode == 'ar' && ar.isNotEmpty) {
+      return ar;
+    }
+
+    final looking = TouryCachedAssetLoader.translate(
+      'looking_for_destination',
+      locale,
+    );
+    if (looking != null) {
+      // Prefer a real UI string over blank when FF map is incomplete.
+      // Only used when the original EN looked like a search placeholder.
+      if (en.toLowerCase().contains('looking') ||
+          en.toLowerCase().contains('search')) {
+        return looking;
+      }
+    }
+
+    // Never substitute a missing UI label with the generic error string —
+    // that produced long Kyrgyz/Arabic banners and RenderFlex overflows
+    // (e.g. photo counter "1 / 3" keys falling through to error_generic_user).
+    if (kDebugMode) {
+      debugPrint(
+        'FFLocalizations missing "$key" for $languageCode (en="$en")',
+      );
+    }
+    if (en.isNotEmpty) return en;
+    if (languageCode == 'ky') {
+      final ru = _cleanLocalizedText(map['ru'] ?? '');
+      if (ru.isNotEmpty) return ru;
+    }
+    return '';
   }
 
   String getVariableText({
@@ -83,11 +147,33 @@ class FFLocalizations {
       'fr': frText,
       'id': idText,
     };
-    final text = byLang[locale.toString()] ?? '';
+    final text = _cleanLocalizedText(byLang[locale.toString()] ?? '');
     if (text.isNotEmpty) {
       return text;
     }
-    return enText ?? '';
+    final byCode = _cleanLocalizedText(byLang[locale.languageCode] ?? '');
+    if (byCode.isNotEmpty) {
+      return byCode;
+    }
+    if (locale.languageCode == 'en') {
+      return _cleanLocalizedText(enText ?? '');
+    }
+    // Bridge English phrase through EasyLocalization JSON.
+    final en = _cleanLocalizedText(enText ?? '');
+    if (en.isNotEmpty) {
+      final bridged = TouryCachedAssetLoader.translate(en, locale);
+      if (bridged != null) return bridged;
+    }
+    if (locale.languageCode == 'ky') {
+      final ru = _cleanLocalizedText(ruText ?? '');
+      if (ru.isNotEmpty) return ru;
+    }
+    if (locale.languageCode == 'ar') {
+      final ar = _cleanLocalizedText(arText ?? '');
+      if (ar.isNotEmpty) return ar;
+    }
+    // Prefer English over a misleading generic error string.
+    return en;
   }
 
   static const Set<String> _languagesWithShortCode = {
@@ -191,6 +277,179 @@ bool _isSupportedLocale(Locale locale) {
         : language,
   );
 }
+
+String _cleanLocalizedText(String text) {
+  if (text.isEmpty) return text;
+  final repaired = _repairWindows1256Mojibake(text);
+  return _looksCleaner(repaired, text) ? repaired : text;
+}
+
+bool _looksCleaner(String candidate, String original) {
+  if (candidate == original || candidate.isEmpty) return false;
+  final candidateScore = _mojibakeScore(candidate);
+  final originalScore = _mojibakeScore(original);
+  return candidateScore < originalScore;
+}
+
+int _mojibakeScore(String value) {
+  const markers = ['ط', 'ظ', 'ذ', 'ڑ', 'گ', 'ƒ', '€', 'œ', '™', '¢'];
+  var score = 0;
+  for (final marker in markers) {
+    score += marker.allMatches(value).length;
+  }
+  return score;
+}
+
+String _repairWindows1256Mojibake(String value) {
+  final bytes = <int>[];
+  for (final rune in value.runes) {
+    if (rune <= 0x7f) {
+      bytes.add(rune);
+      continue;
+    }
+    final byte = _windows1256Reverse[rune];
+    if (byte == null) {
+      return value;
+    }
+    bytes.add(byte);
+  }
+  try {
+    return utf8.decode(bytes);
+  } catch (_) {
+    return value;
+  }
+}
+
+const Map<int, int> _windows1256Reverse = {
+  0x20ac: 0x80,
+  0x067e: 0x81,
+  0x201a: 0x82,
+  0x0192: 0x83,
+  0x201e: 0x84,
+  0x2026: 0x85,
+  0x2020: 0x86,
+  0x2021: 0x87,
+  0x02c6: 0x88,
+  0x2030: 0x89,
+  0x0679: 0x8a,
+  0x2039: 0x8b,
+  0x0152: 0x8c,
+  0x0686: 0x8d,
+  0x0698: 0x8e,
+  0x0688: 0x8f,
+  0x06af: 0x90,
+  0x2018: 0x91,
+  0x2019: 0x92,
+  0x201c: 0x93,
+  0x201d: 0x94,
+  0x2022: 0x95,
+  0x2013: 0x96,
+  0x2014: 0x97,
+  0x06a9: 0x98,
+  0x2122: 0x99,
+  0x0691: 0x9a,
+  0x203a: 0x9b,
+  0x0153: 0x9c,
+  0x200c: 0x9d,
+  0x200d: 0x9e,
+  0x06ba: 0x9f,
+  0x00a0: 0xa0,
+  0x060c: 0xa1,
+  0x00a2: 0xa2,
+  0x00a3: 0xa3,
+  0x00a4: 0xa4,
+  0x00a5: 0xa5,
+  0x00a6: 0xa6,
+  0x00a7: 0xa7,
+  0x00a8: 0xa8,
+  0x00a9: 0xa9,
+  0x06be: 0xaa,
+  0x00ab: 0xab,
+  0x00ac: 0xac,
+  0x00ad: 0xad,
+  0x00ae: 0xae,
+  0x00af: 0xaf,
+  0x00b0: 0xb0,
+  0x00b1: 0xb1,
+  0x00b2: 0xb2,
+  0x00b3: 0xb3,
+  0x00b4: 0xb4,
+  0x00b5: 0xb5,
+  0x00b6: 0xb6,
+  0x00b7: 0xb7,
+  0x00b8: 0xb8,
+  0x00b9: 0xb9,
+  0x061b: 0xba,
+  0x00bb: 0xbb,
+  0x00bc: 0xbc,
+  0x00bd: 0xbd,
+  0x00be: 0xbe,
+  0x061f: 0xbf,
+  0x06c1: 0xc0,
+  0x0621: 0xc1,
+  0x0622: 0xc2,
+  0x0623: 0xc3,
+  0x0624: 0xc4,
+  0x0625: 0xc5,
+  0x0626: 0xc6,
+  0x0627: 0xc7,
+  0x0628: 0xc8,
+  0x0629: 0xc9,
+  0x062a: 0xca,
+  0x062b: 0xcb,
+  0x062c: 0xcc,
+  0x062d: 0xcd,
+  0x062e: 0xce,
+  0x062f: 0xcf,
+  0x0630: 0xd0,
+  0x0631: 0xd1,
+  0x0632: 0xd2,
+  0x0633: 0xd3,
+  0x0634: 0xd4,
+  0x0635: 0xd5,
+  0x0636: 0xd6,
+  0x00d7: 0xd7,
+  0x0637: 0xd8,
+  0x0638: 0xd9,
+  0x0639: 0xda,
+  0x063a: 0xdb,
+  0x0640: 0xdc,
+  0x0641: 0xdd,
+  0x0642: 0xde,
+  0x0643: 0xdf,
+  0x00e0: 0xe0,
+  0x0644: 0xe1,
+  0x00e2: 0xe2,
+  0x0645: 0xe3,
+  0x0646: 0xe4,
+  0x0647: 0xe5,
+  0x0648: 0xe6,
+  0x00e7: 0xe7,
+  0x00e8: 0xe8,
+  0x00e9: 0xe9,
+  0x0649: 0xea,
+  0x00eb: 0xeb,
+  0x064a: 0xec,
+  0x00ee: 0xed,
+  0x00ef: 0xee,
+  0x064b: 0xef,
+  0x064c: 0xf0,
+  0x064d: 0xf1,
+  0x064e: 0xf2,
+  0x064f: 0xf3,
+  0x00f4: 0xf4,
+  0x0650: 0xf5,
+  0x00f7: 0xf6,
+  0x0651: 0xf7,
+  0x00f8: 0xf8,
+  0x00f9: 0xf9,
+  0x0652: 0xfa,
+  0x00fb: 0xfb,
+  0x00fc: 0xfc,
+  0x200e: 0xfd,
+  0x200f: 0xfe,
+  0x06d2: 0xff,
+};
 
 final kTranslationsMap = <Map<String, Map<String, String>>>[
   // HomePag
@@ -968,6 +1227,7 @@ final kTranslationsMap = <Map<String, Map<String, String>>>[
       'az': 'Namaz otağı',
       'ka': 'სალოცავი ოთახი',
       'ru': 'Молитвенная комната',
+      'ky': 'Намаз бөлмөсү',
       'tr': 'Namaz odası',
       'ur': 'نماز کا کمرہ',
       'zh_Hans': '祈祷室',
@@ -978,6 +1238,7 @@ final kTranslationsMap = <Map<String, Map<String, String>>>[
       'az': 'Tualet',
       'ka': 'საპირფარეშო',
       'ru': 'Туалет',
+      'ky': 'Даараткана',
       'tr': 'Tuvalet',
       'ur': 'بیت الخلاء',
       'zh_Hans': '卫生间',
@@ -988,6 +1249,7 @@ final kTranslationsMap = <Map<String, Map<String, String>>>[
       'az': 'Restoran',
       'ka': 'რესტორანი',
       'ru': 'Ресторан',
+      'ky': 'Ресторан',
       'tr': 'Restoran',
       'ur': 'ریستوراں',
       'zh_Hans': '餐厅',
@@ -1365,16 +1627,6 @@ final kTranslationsMap = <Map<String, Map<String, String>>>[
       'ur': 'مثال 11',
       'zh_Hans': '示例 11',
     },
-    '86pepxy8': {
-      'en': 'CCV',
-      'ar': 'سي سي في',
-      'az': 'CCV',
-      'ka': 'CCV',
-      'ru': 'ККТ',
-      'tr': 'CCV',
-      'ur': 'سی سی وی',
-      'zh_Hans': '冠状动脉疾病',
-    },
     'adknvxbn': {
       'en': 'الدفع الآن',
       'ar': 'الدفع الان',
@@ -1404,16 +1656,6 @@ final kTranslationsMap = <Map<String, Map<String, String>>>[
       'tr': 'Lütfen açılır menüden bir seçenek seçin',
       'ur': 'براہ کرم ڈراپ ڈاؤن سے ایک آپشن منتخب کریں۔',
       'zh_Hans': '请从下拉列表中选择一个选项',
-    },
-    '8poy6zso': {
-      'en': 'رقم البطاقة is required',
-      'ar': 'مطلوب رقم البطاقة',
-      'az': 'رقم البطاقة tələb olunur',
-      'ka': 'ციფრული البطاقة საჭიროა',
-      'ru': 'Требуется رقم البطاقة',
-      'tr': 'رقم البطاقة gereklidir',
-      'ur': 'رقم البطاقة درکار ہے۔',
-      'zh_Hans': '需要填写',
     },
     'w66vuh7i': {
       'en': 'Please choose an option from the dropdown',
@@ -1464,16 +1706,6 @@ final kTranslationsMap = <Map<String, Map<String, String>>>[
       'tr': 'Lütfen açılır menüden bir seçenek seçin',
       'ur': 'براہ کرم ڈراپ ڈاؤن سے ایک آپشن منتخب کریں۔',
       'zh_Hans': '请从下拉列表中选择一个选项',
-    },
-    'hk7holaj': {
-      'en': 'CCV is required',
-      'ar': 'مطلوب CCV',
-      'az': 'CCV tələb olunur',
-      'ka': 'CCV აუცილებელია',
-      'ru': 'Требуется CCV',
-      'tr': 'CCV gereklidir',
-      'ur': 'CCV درکار ہے۔',
-      'zh_Hans': '需要 CCV',
     },
     '5xft2zcf': {
       'en': 'Please choose an option from the dropdown',
@@ -1882,54 +2114,39 @@ final kTranslationsMap = <Map<String, Map<String, String>>>[
       'zh_Hans': 'مطاعم',
     },
     'jzw6suss': {
-      'en': 'الكل',
+      'en': 'All',
       'ar': 'الكل',
-      'az': 'الكل',
-      'ka': 'الكل',
-      'ru': 'الكل',
-      'tr': 'الكل',
-      'ur': 'الكل',
-      'zh_Hans': 'الكل',
+      'az': 'Hamısı',
+      'ka': 'ყველა',
+      'ru': 'Все',
+      'ky': 'Баары',
+      'tr': 'Tümü',
+      'ur': 'سب',
+      'zh_Hans': '全部',
     },
     'w1z9z5bn': {
-      'en': 'الكل',
+      'en': 'Tourist landmarks',
       'ar': 'معالم سياحية',
-      'az': 'معالم سياحية',
-      'ka': 'معالم سياحية',
-      'ru': 'معالم س؊ا�؊ة',
-      'tr': 'Sedef hastalığı',
-      'ur': 'معالم سیاحیة',
-      'zh_Hans': '穆斯林社区',
+      'ru': 'Туристические достопримечательности',
+      'ky': 'Туристтик жерлер',
     },
-    '6bdi3tuo': {
-      'en': 'Looking for a teacher',
-      'ar': 'البحث عن معلم...',
-      'az': 'Looking for a teacher',
-      'ka': 'Looking for a teacher',
-      'ru': 'Looking for a teacher',
-      'tr': 'Looking for a teacher',
-      'ur': 'Looking for a teacher',
-      'zh_Hans': 'Looking for a teacher',
+        '6bdi3tuo': {
+      'en': 'Looking for a destination...',
+      'ar': 'البحث عن وجهة...',
+      'ru': 'Поиск пункта назначения...',
+      'ky': 'Бара турган жер изделүүдө...',
     },
     'vmf8goz5': {
       'en': 'Cancel Search',
       'ar': 'إلغاء البحث',
-      'az': 'Cancel Search',
-      'ka': 'Cancel Search',
-      'ru': 'Cancel Search',
-      'tr': 'Cancel Search',
-      'ur': 'Cancel Search',
-      'zh_Hans': 'Cancel Search',
+      'ru': 'Отменить поиск',
+      'ky': 'Издөөнү жокко чыгаруу',
     },
     'y1rt0m4k': {
       'en': 'Add',
       'ar': 'إضافة',
-      'az': '',
-      'ka': '',
-      'ru': '',
-      'tr': 'Add',
-      'ur': '',
-      'zh_Hans': 'Add',
+      'ru': 'Добавить',
+      'ky': 'Кошуу',
     },
     '3xvjxer6': {
       'en': 'Add',
@@ -2630,35 +2847,23 @@ final kTranslationsMap = <Map<String, Map<String, String>>>[
       'ur': 'اپنا فون نمبر شامل کریں۔',
       'zh_Hans': '添加您的电话号码',
     },
-    'k3s4rdw2': {
-      'en': 'View my trip list map',
-      'ar': 'عرض خريطة قائمة رحلتي',
-      'az': 'Səyahət siyahıma baxın',
-      'ka': 'იხილეთ ჩემი მოგზაურობის სიის რუკა',
-      'ru': 'Посмотреть карту моего списка поездок',
-      'tr': 'Gezi listemi haritada görüntüle',
-      'ur': 'میری ٹرپ لسٹ کا نقشہ دیکھیں',
-      'zh_Hans': '查看我的行程清单地图',
+        'k3s4rdw2': {
+      'en': 'View route',
+      'ar': 'عرض المسار',
+      'ru': 'Посмотреть маршрут',
+      'ky': 'Багытты көрүү',
     },
-    '04e2w4m3': {
+        '04e2w4m3': {
       'en': 'Trip scheduling',
       'ar': 'جدولة الرحلة',
-      'az': 'Səfərin planlaşdırılması',
-      'ka': 'მოგზაურობის დაგეგმვა',
       'ru': 'Планирование поездки',
-      'tr': 'Gezi planlama',
-      'ur': 'ٹرپ شیڈولنگ',
-      'zh_Hans': '行程安排',
+      'ky': 'Сапарды пландоо',
     },
-    '97gi9omv': {
+        '97gi9omv': {
       'en': 'Payment method.',
       'ar': 'طريقة الدفع.',
-      'az': 'Ödəniş üsulu.',
-      'ka': 'გადახდის მეთოდი.',
       'ru': 'Способ оплаты.',
-      'tr': 'Ödeme yöntemi.',
-      'ur': 'ادائیگی کا طریقہ۔',
-      'zh_Hans': '付款方式。',
+      'ky': 'Төлөм ыкмасы.',
     },
     'xwem2m5v': {
       'en': 'Need extra hours?',
@@ -2705,15 +2910,11 @@ final kTranslationsMap = <Map<String, Map<String, String>>>[
       'ur': 'اضافی گھنٹے',
       'zh_Hans': '额外时间',
     },
-    '3im46sag': {
+        '3im46sag': {
       'en': 'List of added locations.',
       'ar': 'قائمة المواقع المضافة.',
-      'az': 'Əlavə edilmiş yerlərin siyahısı.',
-      'ka': 'დამატებული ადგილების სია.',
       'ru': 'Список добавленных локаций.',
-      'tr': 'Eklenen lokasyonların listesi.',
-      'ur': 'شامل کردہ مقامات کی فہرست۔',
-      'zh_Hans': '添加位置的列表。',
+      'ky': 'Кошулган жерлердин тизмеси.',
     },
     'vbjndb7s': {
       'en': 'No tours have been added!',
@@ -2822,45 +3023,29 @@ final kTranslationsMap = <Map<String, Map<String, String>>>[
       'ur': 'کل کٹوتیاں:',
       'zh_Hans': '总扣除额：',
     },
-    'jdq5i83p': {
+        'jdq5i83p': {
       'en': 'Total Amount:',
       'ar': 'المبلغ الإجمالي:',
-      'az': 'Ümumi məbləğ:',
-      'ka': 'საერთო თანხა:',
       'ru': 'Общая сумма:',
-      'tr': 'Toplam Tutar:',
-      'ur': 'کل رقم:',
-      'zh_Hans': '总金额：',
+      'ky': 'Жалпы сумма:',
     },
-    'hgw4quay': {
+        'hgw4quay': {
       'en': 'Pay Now',
       'ar': 'الدفع الآن',
-      'az': 'Pay Now',
-      'ka': 'Pay Now',
-      'ru': 'Pay Now',
-      'tr': 'Pay Now',
-      'ur': 'Pay Now',
-      'zh_Hans': 'Pay Now',
+      'ru': 'Оплатить сейчас',
+      'ky': 'Азыр төлөө',
     },
-    '4pp7yghj': {
+        '4pp7yghj': {
       'en': 'Book now',
       'ar': 'احجز الآن',
-      'az': 'İndi rezerv edin',
-      'ka': 'დაჯავშნეთ ახლავე',
-      'ru': 'Забронировать сейчас',
-      'tr': 'Şimdi rezervasyon yapın',
-      'ur': 'ابھی بک کریں۔',
-      'zh_Hans': '立即预订',
+      'ru': 'Забронировать',
+      'ky': 'Азыр брондоо',
     },
-    '6o9re56s': {
+        '6o9re56s': {
       'en': 'Book now',
       'ar': 'احجز الآن',
-      'az': 'İndi rezerv edin',
-      'ka': 'დაჯავშნეთ ახლავე',
-      'ru': 'Забронировать сейчас',
-      'tr': 'Şimdi rezervasyon yapın',
-      'ur': 'ابھی بک کریں۔',
-      'zh_Hans': '立即预订',
+      'ru': 'Забронировать',
+      'ky': 'Азыр брондоо',
     },
     'mq4294hr': {
       'en': 'تتصفح الآن',
@@ -2962,15 +3147,11 @@ final kTranslationsMap = <Map<String, Map<String, String>>>[
       'ur': 'ترتیبات',
       'zh_Hans': '设置',
     },
-    'q0xxfq1y': {
+        'q0xxfq1y': {
       'en': 'My trip list',
-      'ar': 'قائمة رحلتي',
-      'az': 'Mənim səyahət siyahım',
-      'ka': 'ჩემი მოგზაურობის სია',
+      'ar': 'قائمة رحلاتي',
       'ru': 'Мой список поездок',
-      'tr': 'Gezi listem',
-      'ur': 'میرے سفر کی فہرست',
-      'zh_Hans': '我的旅行清单',
+      'ky': 'Менин сапарларымдын тизмеси',
     },
     '85e3w3su': {
       'en': 'Home',
@@ -7479,32 +7660,35 @@ final kTranslationsMap = <Map<String, Map<String, String>>>[
     'ejl03dvi': {
       'en': 'Change',
       'ar': 'تغيير',
-      'az': '',
-      'ka': '',
-      'ru': '',
-      'tr': '',
-      'ur': '',
-      'zh_Hans': '',
+      'az': 'Dəyiş',
+      'ka': 'შეცვლა',
+      'ru': 'Изменить',
+      'ky': 'Өзгөртүү',
+      'tr': 'Değiştir',
+      'ur': 'تبدیل کریں',
+      'zh_Hans': '更改',
     },
     'wego6yn4': {
       'en': 'Current Country',
       'ar': 'الدولة الحالية',
-      'az': '',
-      'ka': '',
-      'ru': '',
-      'tr': '',
-      'ur': '',
-      'zh_Hans': '',
+      'az': 'Cari ölkə',
+      'ka': 'მიმდინარე ქვეყანა',
+      'ru': 'Текущая страна',
+      'ky': 'Учурдагы өлкө',
+      'tr': 'Mevcut ülke',
+      'ur': 'موجودہ ملک',
+      'zh_Hans': '当前国家',
     },
     '08rd054d': {
       'en': 'Change',
       'ar': 'تغيير',
-      'az': '',
-      'ka': '',
-      'ru': '',
-      'tr': '',
-      'ur': '',
-      'zh_Hans': '',
+      'az': 'Dəyiş',
+      'ka': 'შეცვლა',
+      'ru': 'Изменить',
+      'ky': 'Өзгөртүү',
+      'tr': 'Değiştir',
+      'ur': 'تبدیل کریں',
+      'zh_Hans': '更改',
     },
     'nangaxpk': {
       'en': 'Current City',
@@ -8353,359 +8537,6 @@ final kTranslationsMap = <Map<String, Map<String, String>>>[
       'tr': '',
       'ur': '',
       'zh_Hans': '',
-    },
-  },
-  // AddPaymentCard
-  {
-    'cq1z5hta': {
-      'en': 'Cardholder Name',
-      'ar': 'الأسم',
-      'az': 'Cardholder Name',
-      'ka': 'Cardholder Name',
-      'ru': 'Cardholder Name',
-      'tr': 'Cardholder Name',
-      'ur': 'Cardholder Name',
-      'zh_Hans': 'Cardholder Name',
-    },
-    '44je0pgi': {
-      'en': 'Enter cardholder name',
-      'ar': 'الأسم  في البطاقة',
-      'az': 'Enter cardholder name',
-      'ka': 'Enter cardholder name',
-      'ru': 'Enter cardholder name',
-      'tr': 'Enter cardholder name',
-      'ur': 'Enter cardholder name',
-      'zh_Hans': 'Enter cardholder name',
-    },
-    'bnflyvrg': {
-      'en': 'Card Number',
-      'ar': 'رقم البطاقة',
-      'az': 'Card Number',
-      'ka': 'Card Number',
-      'ru': 'Card Number',
-      'tr': 'Card Number',
-      'ur': 'Card Number',
-      'zh_Hans': 'Card Number',
-    },
-    'y78mmcac': {
-      'en': '',
-      'ar': '',
-      'az': '',
-      'ka': '',
-      'ru': '',
-      'tr': '',
-      'ur': '',
-      'zh_Hans': '',
-    },
-    'qewj3fvz': {
-      'en': 'Expiry Month',
-      'ar': 'شهر الإنتهاء',
-      'az': 'Expiry Month',
-      'ka': 'Expiry Month',
-      'ru': 'Expiry Month',
-      'tr': 'Expiry Month',
-      'ur': 'Expiry Month',
-      'zh_Hans': 'Expiry Month',
-    },
-    'd6n9zsg4': {
-      'en': 'MM',
-      'ar': 'MM',
-      'az': 'MM',
-      'ka': 'MM',
-      'ru': 'MM',
-      'tr': 'MM',
-      'ur': 'MM',
-      'zh_Hans': 'MM',
-    },
-    '5v66mvhe': {
-      'en': '1',
-      'ar': '1',
-      'az': '1',
-      'ka': '1',
-      'ru': '1',
-      'tr': '1',
-      'ur': '1',
-      'zh_Hans': '1',
-    },
-    '6wj6d4zw': {
-      'en': '2',
-      'ar': '2',
-      'az': '2',
-      'ka': '2',
-      'ru': '2',
-      'tr': '2',
-      'ur': '2',
-      'zh_Hans': '2',
-    },
-    'ipqvfbrr': {
-      'en': '3',
-      'ar': '3',
-      'az': '3',
-      'ka': '3',
-      'ru': '3',
-      'tr': '3',
-      'ur': '3',
-      'zh_Hans': '3',
-    },
-    '2do635f6': {
-      'en': '4',
-      'ar': '4',
-      'az': '4',
-      'ka': '4',
-      'ru': '4',
-      'tr': '4',
-      'ur': '4',
-      'zh_Hans': '4',
-    },
-    '8rpyskcj': {
-      'en': '5',
-      'ar': '5',
-      'az': '5',
-      'ka': '5',
-      'ru': '5',
-      'tr': '5',
-      'ur': '5',
-      'zh_Hans': '5',
-    },
-    'fk87fob0': {
-      'en': '6',
-      'ar': '6',
-      'az': '6',
-      'ka': '6',
-      'ru': '6',
-      'tr': '6',
-      'ur': '6',
-      'zh_Hans': '6',
-    },
-    'quydjumi': {
-      'en': '7',
-      'ar': '7',
-      'az': '7',
-      'ka': '7',
-      'ru': '7',
-      'tr': '7',
-      'ur': '7',
-      'zh_Hans': '7',
-    },
-    'lcigsni7': {
-      'en': '8',
-      'ar': '8',
-      'az': '8',
-      'ka': '8',
-      'ru': '8',
-      'tr': '8',
-      'ur': '8',
-      'zh_Hans': '8',
-    },
-    'm1aow7qn': {
-      'en': '9',
-      'ar': '9',
-      'az': '9',
-      'ka': '9',
-      'ru': '9',
-      'tr': '9',
-      'ur': '9',
-      'zh_Hans': '9',
-    },
-    'qp735nbf': {
-      'en': '10',
-      'ar': '10',
-      'az': '10',
-      'ka': '10',
-      'ru': '10',
-      'tr': '10',
-      'ur': '10',
-      'zh_Hans': '10',
-    },
-    'io0ujoh3': {
-      'en': '11',
-      'ar': '11',
-      'az': '11',
-      'ka': '11',
-      'ru': '11',
-      'tr': '11',
-      'ur': '11',
-      'zh_Hans': '11',
-    },
-    '5n7ks9ui': {
-      'en': '12',
-      'ar': '12',
-      'az': '12',
-      'ka': '12',
-      'ru': '12',
-      'tr': '12',
-      'ur': '12',
-      'zh_Hans': '12',
-    },
-    'nx4kcz84': {
-      'en': 'Expiry Year',
-      'ar': 'سنة الإنتهاء',
-      'az': 'Expiry Year',
-      'ka': 'Expiry Year',
-      'ru': 'Expiry Year',
-      'tr': 'Expiry Year',
-      'ur': 'Expiry Year',
-      'zh_Hans': 'Expiry Year',
-    },
-    'af01uzbm': {
-      'en': 'YY',
-      'ar': 'YY',
-      'az': 'YY',
-      'ka': 'YY',
-      'ru': 'YY',
-      'tr': 'YY',
-      'ur': 'YY',
-      'zh_Hans': 'YY',
-    },
-    'ie87mg61': {
-      'en': '24',
-      'ar': '24',
-      'az': '',
-      'ka': '',
-      'ru': '',
-      'tr': '',
-      'ur': '',
-      'zh_Hans': '',
-    },
-    'q4lfz2q3': {
-      'en': '25',
-      'ar': '25',
-      'az': '',
-      'ka': '',
-      'ru': '',
-      'tr': '',
-      'ur': '',
-      'zh_Hans': '',
-    },
-    '3y9ysgpi': {
-      'en': '26',
-      'ar': '26',
-      'az': '26',
-      'ka': '26',
-      'ru': '26',
-      'tr': '26',
-      'ur': '26',
-      'zh_Hans': '26',
-    },
-    'bvqr8ezy': {
-      'en': '27',
-      'ar': '27',
-      'az': '27',
-      'ka': '27',
-      'ru': '27',
-      'tr': '27',
-      'ur': '27',
-      'zh_Hans': '27',
-    },
-    'mj32j0fs': {
-      'en': '28',
-      'ar': '28',
-      'az': '28',
-      'ka': '28',
-      'ru': '28',
-      'tr': '28',
-      'ur': '28',
-      'zh_Hans': '28',
-    },
-    'hi8sbhte': {
-      'en': '29',
-      'ar': '29',
-      'az': '29',
-      'ka': '29',
-      'ru': '29',
-      'tr': '29',
-      'ur': '29',
-      'zh_Hans': '29',
-    },
-    's1620945': {
-      'en': '30',
-      'ar': '30',
-      'az': '30',
-      'ka': '30',
-      'ru': '30',
-      'tr': '30',
-      'ur': '30',
-      'zh_Hans': '30',
-    },
-    'mrns4m0f': {
-      'en': '31',
-      'ar': '31',
-      'az': '31',
-      'ka': '31',
-      'ru': '31',
-      'tr': '31',
-      'ur': '31',
-      'zh_Hans': '31',
-    },
-    'ehraq01w': {
-      'en': '32',
-      'ar': '32',
-      'az': '32',
-      'ka': '32',
-      'ru': '32',
-      'tr': '32',
-      'ur': '32',
-      'zh_Hans': '32',
-    },
-    'fqs9ebf3': {
-      'en': '33',
-      'ar': '33',
-      'az': '33',
-      'ka': '33',
-      'ru': '33',
-      'tr': '33',
-      'ur': '33',
-      'zh_Hans': '33',
-    },
-    '2em5zr8l': {
-      'en': '34',
-      'ar': '34',
-      'az': '34',
-      'ka': '34',
-      'ru': '34',
-      'tr': '34',
-      'ur': '34',
-      'zh_Hans': '34',
-    },
-    'gl24yedg': {
-      'en': 'CVV',
-      'ar': 'CVV',
-      'az': 'CVV',
-      'ka': 'CVV',
-      'ru': 'CVV',
-      'tr': 'CVV',
-      'ur': 'CVV',
-      'zh_Hans': 'CVV',
-    },
-    'ewi55w8g': {
-      'en': '123',
-      'ar': '',
-      'az': '',
-      'ka': '',
-      'ru': '',
-      'tr': '',
-      'ur': '',
-      'zh_Hans': '',
-    },
-    '20g7h3ph': {
-      'en': 'Save this card for future payments',
-      'ar': 'احفظ هذه البطاقة للمدفوعات المستقبلية',
-      'az': 'Save this card for future payments',
-      'ka': 'Save this card for future payments',
-      'ru': 'Save this card for future payments',
-      'tr': 'Save this card for future payments',
-      'ur': 'Save this card for future payments',
-      'zh_Hans': 'Save this card for future payments',
-    },
-    'wnirrlqf': {
-      'en': 'Save Card',
-      'ar': 'حفظ البطاقة',
-      'az': 'Save Card',
-      'ka': 'Save Card',
-      'ru': 'Save Card',
-      'tr': 'Save Card',
-      'ur': 'Save Card',
-      'zh_Hans': 'Save Card',
     },
   },
   // webview
@@ -10165,139 +9996,6 @@ final kTranslationsMap = <Map<String, Map<String, String>>>[
       'tr': 'Kaydetmek',
       'ur': 'محفوظ کریں۔',
       'zh_Hans': '节省',
-    },
-  },
-  // PaymentMethods2
-  {
-    'al0g8f6x': {
-      'en': 'Quick Pay Options',
-      'ar': 'خيارات  الدفع السريع',
-      'az': 'Quick Pay Options',
-      'ka': 'Quick Pay Options',
-      'ru': 'Quick Pay Options',
-      'tr': 'Quick Pay Options',
-      'ur': 'Quick Pay Options',
-      'zh_Hans': 'Quick Pay Options',
-    },
-    'r6tcuech': {
-      'en': 'Apple Pay',
-      'ar': 'Apple Pay',
-      'az': 'Apple Pay',
-      'ka': 'Apple Pay',
-      'ru': 'Apple Pay',
-      'tr': 'Apple Pay',
-      'ur': 'Apple Pay',
-      'zh_Hans': 'Apple Pay',
-    },
-    'sq1u9hl3': {
-      'en': 'Cash',
-      'ar': 'نقدآ',
-      'az': 'Cash',
-      'ka': 'Cash',
-      'ru': 'Cash',
-      'tr': 'Cash',
-      'ur': 'Cash',
-      'zh_Hans': 'Cash',
-    },
-    'xi5p3g7y': {
-      'en': 'Saved Cards',
-      'ar': 'البطاقات المحفوظة',
-      'az': 'Saved Cards',
-      'ka': 'Saved Cards',
-      'ru': 'Saved Cards',
-      'tr': 'Saved Cards',
-      'ur': 'Saved Cards',
-      'zh_Hans': 'Saved Cards',
-    },
-    'yb1xhqf0': {
-      'en': 'Add New Payment Method',
-      'ar': 'إضافة طريقة دفع جديدة',
-      'az': 'Add New Payment Method',
-      'ka': 'Add New Payment Method',
-      'ru': 'Add New Payment Method',
-      'tr': 'Add New Payment Method',
-      'ur': 'Add New Payment Method',
-      'zh_Hans': 'Add New Payment Method',
-    },
-    'jr6960rq': {
-      'en': 'Hello World',
-      'ar': '',
-      'az': '',
-      'ka': '',
-      'ru': '',
-      'tr': '',
-      'ur': '',
-      'zh_Hans': '',
-    },
-    'bn6w1us9': {
-      'en': 'No cards have been added!',
-      'ar': 'لأيوجد بطاقات دفع محفوظة !',
-      'az': 'No cards have been added!',
-      'ka': 'No cards have been added!',
-      'ru': 'No cards have been added!',
-      'tr': 'No cards have been added!',
-      'ur': 'No cards have been added!',
-      'zh_Hans': 'No cards have been added!',
-    },
-    'spdx6tb3': {
-      'en': 'Payment Card',
-      'ar': 'بطاقة دفع',
-      'az': 'Payment Card',
-      'ka': 'Payment Card',
-      'ru': 'Payment Card',
-      'tr': 'Payment Card',
-      'ur': 'Payment Card',
-      'zh_Hans': 'Payment Card',
-    },
-    '0bnqnxtj': {
-      'en': 'Choice',
-      'ar': 'إختيار البطاقة',
-      'az': 'Choice',
-      'ka': 'Choice',
-      'ru': 'Choice',
-      'tr': 'Choice',
-      'ur': 'Choice',
-      'zh_Hans': 'Choice',
-    },
-    'mrq0qj45': {
-      'en': '•••• •••• •••• 8901',
-      'ar': '',
-      'az': '',
-      'ka': '',
-      'ru': '',
-      'tr': '',
-      'ur': '',
-      'zh_Hans': '',
-    },
-    '2s0q8avp': {
-      'en': 'Mastercard • Expires 08/25',
-      'ar': '',
-      'az': '',
-      'ka': '',
-      'ru': '',
-      'tr': '',
-      'ur': '',
-      'zh_Hans': '',
-    },
-    'cotrk3ix': {
-      'en': '•••• •••• •••• 2468',
-      'ar': '',
-      'az': '',
-      'ka': '',
-      'ru': '',
-      'tr': '',
-      'ur': '',
-      'zh_Hans': '',
-    },
-    '7o89xnef': {
-      'en': 'American Express • Expires 03/27',
-      'ar': '',
-      'az': '',
-      'ka': '',
-      'ru': '',
-      'tr': '',
-      'ur': '',
-      'zh_Hans': '',
     },
   },
   // AddExtraHours2

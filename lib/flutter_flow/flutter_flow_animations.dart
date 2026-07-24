@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '/core/toury_perf.dart';
+
 enum AnimationTrigger {
   onPageLoad,
   onActionTrigger,
@@ -37,6 +39,7 @@ void createAnimation(AnimationInfo animation, TickerProvider vsync) {
 }
 
 void setupAnimations(Iterable<AnimationInfo> animations, TickerProvider vsync) {
+  if (TouryPerf.skipHeavyAnimations) return;
   for (var animation in animations) {
     createAnimation(animation, vsync);
   }
@@ -47,6 +50,7 @@ extension AnimatedWidgetExtension on Widget {
     AnimationInfo animationInfo, {
     List<Effect>? effects,
   }) {
+    if (TouryPerf.skipHeavyAnimations) return this;
     animationInfo.maybeUpdateEffects(effects);
     return Animate(
       effects: animationInfo.effects,
@@ -65,6 +69,7 @@ extension AnimatedWidgetExtension on Widget {
     List<Effect>? effects,
     bool hasBeenTriggered = false,
   }) {
+    if (TouryPerf.skipHeavyAnimations) return this;
     animationInfo.maybeUpdateEffects(effects);
     return hasBeenTriggered || animationInfo.applyInitialState
         ? Animate(

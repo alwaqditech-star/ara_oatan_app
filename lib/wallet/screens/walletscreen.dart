@@ -12,8 +12,8 @@ import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
 import '/backend/api_requests/api_calls.dart';
 import '/backend/schema/structs/index.dart';
-import '/core/toury_moyasar.dart';
-import '/core/toury_wallet_moyasar.dart';
+import '/core/toury_ngenius.dart';
+import '/core/toury_wallet_ngenius.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/flutter_flow_widgets.dart';
@@ -22,7 +22,7 @@ import 'package:provider/provider.dart';
 
 class WalletScreenWidget extends StatefulWidget {
   const WalletScreenWidget({super.key});
-    static String routeName = 'WalletPag';
+  static String routeName = 'WalletPag';
   static String routePath = '/walletPag';
 
   @override
@@ -33,7 +33,7 @@ class _WalletScreenWidgetState extends State<WalletScreenWidget> {
   late WalletScreenModel _model;
   TextEditingController? _amountController;
   final _formKey = GlobalKey<FormState>();
-  String? _selectedPaymentMethodId;
+  String? _selectedPaymentMethodId = 'ngenius_hosted';
   int _transactionsRevision = 0;
 
   @override
@@ -53,9 +53,9 @@ class _WalletScreenWidgetState extends State<WalletScreenWidget> {
   @override
   Widget build(BuildContext context) {
     // In your build method or functions:
-final currentUser = FirebaseAuth.instance.currentUser;
-final currentUserUid = currentUser?.uid;
-final currentUserRef = currentUserReference;
+    final currentUser = FirebaseAuth.instance.currentUser;
+    final currentUserUid = currentUser?.uid;
+    final currentUserRef = currentUserReference;
 
     return Scaffold(
       backgroundColor: FlutterFlowTheme.of(context).secondaryBackground,
@@ -79,10 +79,10 @@ final currentUserRef = currentUserReference;
             children: [
               // Current Balance Card
               _buildBalanceCard(currentUserUid),
-              
+
               // Action Buttons
               _buildActionButtons(currentUserUid),
-              
+
               // Transaction History
               _buildTransactionHistory(currentUserUid),
             ],
@@ -96,7 +96,7 @@ final currentUserRef = currentUserReference;
     if (userId == null) {
       return _buildNotSignedInState();
     }
-    
+
     return StreamBuilder<WalletRecord?>(
       stream: WalletService.getWalletStream(userId),
       builder: (context, snapshot) {
@@ -118,7 +118,7 @@ final currentUserRef = currentUserReference;
             ),
           );
         }
-        
+
         if (snapshot.hasError) {
           return Padding(
             padding: const EdgeInsets.all(16.0),
@@ -141,7 +141,8 @@ final currentUserRef = currentUserReference;
                     Text(
                       'wallet_load_error'.tr(),
                       style: FlutterFlowTheme.of(context).bodyMedium.override(
-                            fontFamily: FlutterFlowTheme.of(context).bodyMediumFamily,
+                            fontFamily:
+                                FlutterFlowTheme.of(context).bodyMediumFamily,
                             color: Colors.white,
                             letterSpacing: 0.0,
                           ),
@@ -152,7 +153,7 @@ final currentUserRef = currentUserReference;
             ),
           );
         }
-        
+
         if (!snapshot.hasData || snapshot.data == null) {
           return Padding(
             padding: const EdgeInsets.all(16.0),
@@ -182,7 +183,8 @@ final currentUserRef = currentUserReference;
                     Text(
                       'wallet_not_created'.tr(),
                       style: FlutterFlowTheme.of(context).bodyMedium.override(
-                            fontFamily: FlutterFlowTheme.of(context).bodyMediumFamily,
+                            fontFamily:
+                                FlutterFlowTheme.of(context).bodyMediumFamily,
                             color: Colors.white70,
                             letterSpacing: 0.0,
                           ),
@@ -201,7 +203,8 @@ final currentUserRef = currentUserReference;
                         } catch (e) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('wallet_error_generic'.tr(namedArgs: {
+                              content:
+                                  Text('wallet_error_generic'.tr(namedArgs: {
                                 'error': '$e',
                               })),
                               backgroundColor: Colors.red,
@@ -214,8 +217,11 @@ final currentUserRef = currentUserReference;
                         height: 40,
                         padding: EdgeInsets.symmetric(horizontal: 24),
                         color: Colors.white,
-                        textStyle: FlutterFlowTheme.of(context).titleSmall.override(
-                              fontFamily: FlutterFlowTheme.of(context).titleSmallFamily,
+                        textStyle: FlutterFlowTheme.of(context)
+                            .titleSmall
+                            .override(
+                              fontFamily:
+                                  FlutterFlowTheme.of(context).titleSmallFamily,
                               color: FlutterFlowTheme.of(context).primary,
                               letterSpacing: 0.0,
                             ),
@@ -229,11 +235,11 @@ final currentUserRef = currentUserReference;
             ),
           );
         }
-        
+
         final wallet = snapshot.data!;
         final balance = wallet.currentBalance;
         final currency = wallet.currency;
-        
+
         return Padding(
           padding: const EdgeInsets.all(16.0),
           child: Container(
@@ -263,7 +269,8 @@ final currentUserRef = currentUserReference;
                   Text(
                     'wallet_current_balance'.tr(),
                     style: FlutterFlowTheme.of(context).bodyMedium.override(
-                          fontFamily: FlutterFlowTheme.of(context).bodyMediumFamily,
+                          fontFamily:
+                              FlutterFlowTheme.of(context).bodyMediumFamily,
                           color: Colors.white70,
                           letterSpacing: 0.0,
                         ),
@@ -272,7 +279,8 @@ final currentUserRef = currentUserReference;
                   Text(
                     '${balance.toStringAsFixed(2)} $currency',
                     style: FlutterFlowTheme.of(context).displayLarge.override(
-                          fontFamily: FlutterFlowTheme.of(context).displayLargeFamily,
+                          fontFamily:
+                              FlutterFlowTheme.of(context).displayLargeFamily,
                           color: Colors.white,
                           fontSize: 48,
                           letterSpacing: 0.0,
@@ -283,12 +291,14 @@ final currentUserRef = currentUserReference;
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _buildInfoItem('wallet_currency_label'.tr(), wallet.currency),
-                      _buildInfoItem('wallet_last_updated'.tr(), 
-                        wallet.lastUpdated != null 
-                          ? DateFormat('dd/MM HH:mm').format(wallet.lastUpdated!)
-                          : 'wallet_never'.tr()
-                      ),
+                      _buildInfoItem(
+                          'wallet_currency_label'.tr(), wallet.currency),
+                      _buildInfoItem(
+                          'wallet_last_updated'.tr(),
+                          wallet.lastUpdated != null
+                              ? DateFormat('dd/MM HH:mm')
+                                  .format(wallet.lastUpdated!)
+                              : 'wallet_never'.tr()),
                     ],
                   ),
                 ],
@@ -322,7 +332,8 @@ final currentUserRef = currentUserReference;
               Text(
                 'wallet_login_required_title'.tr(),
                 style: FlutterFlowTheme.of(context).headlineSmall.override(
-                      fontFamily: FlutterFlowTheme.of(context).headlineSmallFamily,
+                      fontFamily:
+                          FlutterFlowTheme.of(context).headlineSmallFamily,
                       letterSpacing: 0.0,
                     ),
               ),
@@ -372,7 +383,7 @@ final currentUserRef = currentUserReference;
     if (userId == null) {
       return SizedBox();
     }
-    
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0),
       child: Row(
@@ -405,8 +416,9 @@ final currentUserRef = currentUserReference;
               stream: WalletService.getWalletStream(userId),
               builder: (context, snapshot) {
                 final wallet = snapshot.data;
-                final hasBalance = wallet?.currentBalance != null && wallet!.currentBalance > 0;
-                
+                final hasBalance = wallet?.currentBalance != null &&
+                    wallet!.currentBalance > 0;
+
                 return FFButtonWidget(
                   onPressed: hasBalance
                       ? () async {
@@ -420,10 +432,12 @@ final currentUserRef = currentUserReference;
                   options: FFButtonOptions(
                     height: 50,
                     padding: const EdgeInsets.all(0),
-                    iconPadding: const EdgeInsetsDirectional.fromSTEB(0, 0, 8, 0),
+                    iconPadding:
+                        const EdgeInsetsDirectional.fromSTEB(0, 0, 8, 0),
                     color: FlutterFlowTheme.of(context).secondaryBackground,
                     textStyle: FlutterFlowTheme.of(context).titleSmall.override(
-                          fontFamily: FlutterFlowTheme.of(context).titleSmallFamily,
+                          fontFamily:
+                              FlutterFlowTheme.of(context).titleSmallFamily,
                           color: hasBalance
                               ? FlutterFlowTheme.of(context).primaryText
                               : FlutterFlowTheme.of(context).secondaryText,
@@ -448,7 +462,7 @@ final currentUserRef = currentUserReference;
     if (userId == null) {
       return SizedBox();
     }
-    
+
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: Column(
@@ -460,7 +474,8 @@ final currentUserRef = currentUserReference;
               Text(
                 'wallet_transactions'.tr(),
                 style: FlutterFlowTheme.of(context).headlineSmall.override(
-                      fontFamily: FlutterFlowTheme.of(context).headlineSmallFamily,
+                      fontFamily:
+                          FlutterFlowTheme.of(context).headlineSmallFamily,
                       letterSpacing: 0.0,
                       fontWeight: FontWeight.w600,
                     ),
@@ -473,7 +488,8 @@ final currentUserRef = currentUserReference;
                 child: Text(
                   'wallet_view_all'.tr(),
                   style: FlutterFlowTheme.of(context).bodyMedium.override(
-                        fontFamily: FlutterFlowTheme.of(context).bodyMediumFamily,
+                        fontFamily:
+                            FlutterFlowTheme.of(context).bodyMediumFamily,
                         color: FlutterFlowTheme.of(context).primary,
                         letterSpacing: 0.0,
                         fontWeight: FontWeight.w600,
@@ -486,8 +502,7 @@ final currentUserRef = currentUserReference;
           StreamBuilder<List<TransactionRecord>>(
             key: ValueKey(_transactionsRevision),
             stream: Stream.fromFuture(
-              WalletService.getTransactions(userId: userId, limit: 10)
-            ),
+                WalletService.getTransactions(userId: userId, limit: 10)),
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return Center(
@@ -499,17 +514,17 @@ final currentUserRef = currentUserReference;
                   ),
                 );
               }
-              
+
               if (snapshot.hasError) {
                 return _buildErrorState('wallet_transactions_error'.tr());
               }
-              
+
               if (!snapshot.hasData || snapshot.data!.isEmpty) {
                 return _buildEmptyState();
               }
-              
+
               final transactions = snapshot.data!.take(10).toList();
-              
+
               return ListView.separated(
                 physics: const NeverScrollableScrollPhysics(),
                 shrinkWrap: true,
@@ -532,7 +547,7 @@ final currentUserRef = currentUserReference;
     final description = transaction.description;
     final createdAt = transaction.createdAt ?? DateTime.now();
     final status = transaction.status;
-    
+
     // Arabic type names
     String typeName = '';
     switch (type) {
@@ -551,7 +566,7 @@ final currentUserRef = currentUserReference;
       default:
         typeName = type;
     }
-    
+
     // Arabic status names
     String statusName = '';
     switch (status) {
@@ -570,7 +585,7 @@ final currentUserRef = currentUserReference;
       default:
         statusName = status;
     }
-    
+
     return Container(
       decoration: BoxDecoration(
         color: FlutterFlowTheme.of(context).secondaryBackground,
@@ -607,30 +622,35 @@ final currentUserRef = currentUserReference;
                       Expanded(
                         child: Text(
                           description,
-                          style: FlutterFlowTheme.of(context).bodyMedium.override(
-                                fontFamily: FlutterFlowTheme.of(context).bodyMediumFamily,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.0,
-                              ),
+                          style:
+                              FlutterFlowTheme.of(context).bodyMedium.override(
+                                    fontFamily: FlutterFlowTheme.of(context)
+                                        .bodyMediumFamily,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.0,
+                                  ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       Container(
-                        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        padding:
+                            EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
                           color: _getStatusColor(status),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
                           statusName,
-                          style: FlutterFlowTheme.of(context).bodySmall.override(
-                                fontFamily: FlutterFlowTheme.of(context).bodySmallFamily,
-                                color: Colors.white,
-                                fontSize: 10,
-                                letterSpacing: 0.0,
-                                fontWeight: FontWeight.bold,
-                              ),
+                          style:
+                              FlutterFlowTheme.of(context).bodySmall.override(
+                                    fontFamily: FlutterFlowTheme.of(context)
+                                        .bodySmallFamily,
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    letterSpacing: 0.0,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                         ),
                       ),
                     ],
@@ -641,7 +661,8 @@ final currentUserRef = currentUserReference;
                       Text(
                         typeName,
                         style: FlutterFlowTheme.of(context).bodySmall.override(
-                              fontFamily: FlutterFlowTheme.of(context).bodySmallFamily,
+                              fontFamily:
+                                  FlutterFlowTheme.of(context).bodySmallFamily,
                               color: FlutterFlowTheme.of(context).secondaryText,
                               letterSpacing: 0.0,
                             ),
@@ -650,7 +671,8 @@ final currentUserRef = currentUserReference;
                       Text(
                         '•',
                         style: FlutterFlowTheme.of(context).bodySmall.override(
-                              fontFamily: FlutterFlowTheme.of(context).bodySmallFamily,
+                              fontFamily:
+                                  FlutterFlowTheme.of(context).bodySmallFamily,
                               color: FlutterFlowTheme.of(context).secondaryText,
                               letterSpacing: 0.0,
                             ),
@@ -659,7 +681,8 @@ final currentUserRef = currentUserReference;
                       Text(
                         DateFormat('dd/MM/yyyy • HH:mm').format(createdAt),
                         style: FlutterFlowTheme.of(context).bodySmall.override(
-                              fontFamily: FlutterFlowTheme.of(context).bodySmallFamily,
+                              fontFamily:
+                                  FlutterFlowTheme.of(context).bodySmallFamily,
                               color: FlutterFlowTheme.of(context).secondaryText,
                               letterSpacing: 0.0,
                             ),
@@ -792,258 +815,291 @@ final currentUserRef = currentUserReference;
     }
   }
 
- Future<void> _showAddMoneyDialog(String userId) async {
-  _amountController?.clear();
-  _selectedPaymentMethodId = null;
-  
-  // Get current user
-  final currentUser = FirebaseAuth.instance.currentUser;
-  final currentUserUid = currentUser?.uid;
-  final currentUserRef = currentUserReference;
-  
-  if (currentUserRef == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('wallet_login_first'.tr()),
-        backgroundColor: Colors.red,
-      ),
-    );
-    return;
-  }
-  
-  return showDialog(
-    context: context,
-    builder: (context) {
-      return AlertDialog(
-        title: Text('wallet_add_balance_title'.tr()),
-        content: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: _amountController,
-                keyboardType: TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                  labelText: 'wallet_amount_label'.tr(),
-                  prefixIcon: Icon(Icons.attach_money),
-                  hintText: '0.00',
+  Future<void> _showAddMoneyDialog(String userId) async {
+    _amountController?.clear();
+    _selectedPaymentMethodId = 'ngenius_hosted';
+
+    // Get current user
+    final currentUser = FirebaseAuth.instance.currentUser;
+    final currentUserUid = currentUser?.uid;
+    final currentUserRef = currentUserReference;
+
+    if (currentUserRef == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('wallet_login_first'.tr()),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    return showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text('wallet_add_balance_title'.tr()),
+          content: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: _amountController,
+                  keyboardType: TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: 'wallet_amount_label'.tr(),
+                    prefixIcon: Icon(Icons.attach_money),
+                    hintText: '0.00',
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'wallet_amount_required'.tr();
+                    }
+                    final amount = double.tryParse(value);
+                    if (amount == null || amount <= 0) {
+                      return 'wallet_amount_invalid'.tr();
+                    }
+                    if (amount > 10000) {
+                      return 'wallet_amount_max'.tr();
+                    }
+                    return null;
+                  },
                 ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'wallet_amount_required'.tr();
-                  }
-                  final amount = double.tryParse(value);
-                  if (amount == null || amount <= 0) {
-                    return 'wallet_amount_invalid'.tr();
-                  }
-                  if (amount > 10000) {
-                    return 'wallet_amount_max'.tr();
-                  }
-                  return null;
-                },
-              ),
-              SizedBox(height: 16),
-              StreamBuilder<List<PaymentMethodsRecord>>(
-                stream: queryPaymentMethodsRecord(
-                  queryBuilder: (paymentMethodsRecord) =>
-                    paymentMethodsRecord
-                        .where('userRev', isEqualTo: currentUserRef)
-                        .where('acctev', isEqualTo: true),
+                SizedBox(height: 16),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    Icons.verified_user_outlined,
+                    color: FlutterFlowTheme.of(context).primary,
+                  ),
+                  title: Text('ux_card_payment_network'.tr()),
+                  trailing: Icon(
+                    Icons.check_circle,
+                    color: FlutterFlowTheme.of(context).primary,
+                  ),
                 ),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return Center(child: CircularProgressIndicator());
-                  }
-                  
-                  final paymentMethods = snapshot.data ?? [];
-                  
-                  if (paymentMethods.isEmpty) {
-                    return Column(
-                      children: [
-                        Text(
-                          'wallet_no_payment_methods'.tr(),
-                          style: TextStyle(
-                            color: FlutterFlowTheme.of(context).secondaryText,
+                Visibility(
+                  visible: false,
+                  maintainState: false,
+                  child: StreamBuilder<List<PaymentMethodsRecord>>(
+                    stream: queryPaymentMethodsRecord(
+                      queryBuilder: (paymentMethodsRecord) =>
+                          paymentMethodsRecord
+                              .where('userRev', isEqualTo: currentUserRef)
+                              .where('acctev', isEqualTo: true),
+                    ),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return Center(child: CircularProgressIndicator());
+                      }
+
+                      final paymentMethods = snapshot.data ?? [];
+
+                      if (paymentMethods.isEmpty) {
+                        return Column(
+                          children: [
+                            Text(
+                              'wallet_no_payment_methods'.tr(),
+                              style: TextStyle(
+                                color:
+                                    FlutterFlowTheme.of(context).secondaryText,
+                              ),
+                            ),
+                            SizedBox(height: 16),
+                            FFButtonWidget(
+                              onPressed: () {
+                                Navigator.pop(context);
+                                // Check if AddPaymentCardWidget has a routeName or use direct navigation
+                                if (AddPaymentCardWidget.routeName != null) {
+                                  context.pushNamed(
+                                      AddPaymentCardWidget.routeName!);
+                                } else {
+                                  // Alternative navigation
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          AddPaymentCardWidget(),
+                                    ),
+                                  );
+                                }
+                              },
+                              text: 'wallet_add_payment_method'.tr(),
+                              icon: Icon(
+                                Icons.add_card,
+                                size: 20,
+                                color: FlutterFlowTheme.of(context).info,
+                              ),
+                              options: FFButtonOptions(
+                                width: double.infinity,
+                                height: 50,
+                                padding: EdgeInsetsDirectional.fromSTEB(
+                                    16, 0, 16, 0),
+                                iconPadding:
+                                    EdgeInsetsDirectional.fromSTEB(0, 0, 8, 0),
+                                color: FlutterFlowTheme.of(context).primary,
+                                textStyle: FlutterFlowTheme.of(context)
+                                    .titleSmall
+                                    .override(
+                                      fontFamily: FlutterFlowTheme.of(context)
+                                          .titleSmallFamily,
+                                      color: FlutterFlowTheme.of(context).info,
+                                      letterSpacing: 0.0,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                elevation: 0.0,
+                                borderSide: BorderSide(
+                                  color: Colors.transparent,
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'wallet_choose_payment'.tr(),
+                            style: FlutterFlowTheme.of(context).bodyMedium,
                           ),
-                        ),
-                        SizedBox(height: 16),
-                        FFButtonWidget(
-                          onPressed: () {
-                            Navigator.pop(context);
-                            // Check if AddPaymentCardWidget has a routeName or use direct navigation
-                            if (AddPaymentCardWidget.routeName != null) {
-                              context.pushNamed(AddPaymentCardWidget.routeName!);
-                            } else {
-                              // Alternative navigation
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => AddPaymentCardWidget(),
+                          SizedBox(height: 8),
+                          ListView.builder(
+                            shrinkWrap: true,
+                            physics: NeverScrollableScrollPhysics(),
+                            itemCount: paymentMethods.length,
+                            itemBuilder: (context, index) {
+                              final method = paymentMethods[index];
+                              final last4 = method.displayLast4;
+
+                              return Container(
+                                margin: EdgeInsets.only(bottom: 8),
+                                decoration: BoxDecoration(
+                                  border: Border.all(
+                                    color: _selectedPaymentMethodId ==
+                                            method.reference.id
+                                        ? FlutterFlowTheme.of(context).primary
+                                        : FlutterFlowTheme.of(context)
+                                            .alternate,
+                                    width: 2,
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: RadioListTile<String>(
+                                  title: Text(
+                                    'wallet_card_ending'
+                                        .tr(namedArgs: {'last4': last4}),
+                                    style: FlutterFlowTheme.of(context)
+                                        .bodyMedium
+                                        .override(
+                                          fontFamily:
+                                              FlutterFlowTheme.of(context)
+                                                  .bodyMediumFamily,
+                                          fontWeight: FontWeight.w600,
+                                          letterSpacing: 0.0,
+                                        ),
+                                  ),
+                                  subtitle: Text(
+                                    method.naim,
+                                    style: FlutterFlowTheme.of(context)
+                                        .bodySmall
+                                        .override(
+                                          fontFamily:
+                                              FlutterFlowTheme.of(context)
+                                                  .bodySmallFamily,
+                                          color: FlutterFlowTheme.of(context)
+                                              .secondaryText,
+                                          letterSpacing: 0.0,
+                                        ),
+                                  ),
+                                  value: method.reference.id,
+                                  groupValue: _selectedPaymentMethodId,
+                                  onChanged: (value) {
+                                    setState(() {
+                                      _selectedPaymentMethodId = value;
+                                    });
+                                  },
+                                  activeColor:
+                                      FlutterFlowTheme.of(context).primary,
+                                  tileColor: Colors.transparent,
+                                  contentPadding:
+                                      EdgeInsets.symmetric(horizontal: 8),
                                 ),
                               );
-                            }
-                          },
-                          text: 'wallet_add_payment_method'.tr(),
-                          icon: Icon(
-                            Icons.add_card,
-                            size: 20,
-                            color: FlutterFlowTheme.of(context).info,
+                            },
                           ),
-                          options: FFButtonOptions(
-                            width: double.infinity,
-                            height: 50,
-                            padding: EdgeInsetsDirectional.fromSTEB(16, 0, 16, 0),
-                            iconPadding: EdgeInsetsDirectional.fromSTEB(0, 0, 8, 0),
-                            color: FlutterFlowTheme.of(context).primary,
-                            textStyle: FlutterFlowTheme.of(context).titleSmall.override(
-                                  fontFamily: FlutterFlowTheme.of(context).titleSmallFamily,
-                                  color: FlutterFlowTheme.of(context).info,
-                                  letterSpacing: 0.0,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                            elevation: 0.0,
-                            borderSide: BorderSide(
-                              color: Colors.transparent,
+                          SizedBox(height: 16),
+                          FFButtonWidget(
+                            onPressed: () {
+                              Navigator.pop(context);
+                              if (AddPaymentCardWidget.routeName != null) {
+                                context
+                                    .pushNamed(AddPaymentCardWidget.routeName!);
+                              } else {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        AddPaymentCardWidget(),
+                                  ),
+                                );
+                              }
+                            },
+                            text: 'wallet_add_new_card'.tr(),
+                            icon: Icon(
+                              Icons.add,
+                              size: 20,
+                              color: FlutterFlowTheme.of(context).primary,
                             ),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      ],
-                    );
-                  }
-                  
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'wallet_choose_payment'.tr(),
-                        style: FlutterFlowTheme.of(context).bodyMedium,
-                      ),
-                      SizedBox(height: 8),
-                      ListView.builder(
-                        shrinkWrap: true,
-                        physics: NeverScrollableScrollPhysics(),
-                        itemCount: paymentMethods.length,
-                        itemBuilder: (context, index) {
-                          final method = paymentMethods[index];
-                          final last4 = method.numpercard.length > 4 
-                              ? method.numpercard.substring(method.numpercard.length - 4)
-                              : method.numpercard;
-                          
-                          return Container(
-                            margin: EdgeInsets.only(bottom: 8),
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: _selectedPaymentMethodId == method.reference.id
-                                    ? FlutterFlowTheme.of(context).primary
-                                    : FlutterFlowTheme.of(context).alternate,
-                                width: 2,
+                            options: FFButtonOptions(
+                              height: 45,
+                              padding: EdgeInsets.zero,
+                              iconPadding:
+                                  EdgeInsetsDirectional.fromSTEB(0, 0, 8, 0),
+                              color: FlutterFlowTheme.of(context)
+                                  .secondaryBackground,
+                              textStyle: FlutterFlowTheme.of(context)
+                                  .bodySmall
+                                  .override(
+                                    fontFamily: FlutterFlowTheme.of(context)
+                                        .bodySmallFamily,
+                                    color: FlutterFlowTheme.of(context).primary,
+                                    letterSpacing: 0.0,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                              borderSide: BorderSide(
+                                color: FlutterFlowTheme.of(context).alternate,
+                                width: 1,
                               ),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: RadioListTile<String>(
-                              title: Text(
-                                'wallet_card_ending'.tr(namedArgs: {'last4': last4}),
-                                style: FlutterFlowTheme.of(context).bodyMedium.override(
-                                      fontFamily: FlutterFlowTheme.of(context).bodyMediumFamily,
-                                      fontWeight: FontWeight.w600,
-                                      letterSpacing: 0.0,
-                                    ),
-                              ),
-                              subtitle: Text(
-                                method.naim,
-                                style: FlutterFlowTheme.of(context).bodySmall.override(
-                                      fontFamily: FlutterFlowTheme.of(context).bodySmallFamily,
-                                      color: FlutterFlowTheme.of(context).secondaryText,
-                                      letterSpacing: 0.0,
-                                    ),
-                              ),
-                              value: method.reference.id,
-                              groupValue: _selectedPaymentMethodId,
-                              onChanged: (value) {
-                                setState(() {
-                                  _selectedPaymentMethodId = value;
-                                });
-                              },
-                              activeColor: FlutterFlowTheme.of(context).primary,
-                              tileColor: Colors.transparent,
-                              contentPadding: EdgeInsets.symmetric(horizontal: 8),
-                            ),
-                          );
-                        },
-                      ),
-                      SizedBox(height: 16),
-                      FFButtonWidget(
-                        onPressed: () {
-                          Navigator.pop(context);
-                          if (AddPaymentCardWidget.routeName != null) {
-                            context.pushNamed(AddPaymentCardWidget.routeName!);
-                          } else {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => AddPaymentCardWidget(),
-                              ),
-                            );
-                          }
-                        },
-                        text: 'wallet_add_new_card'.tr(),
-                        icon: Icon(
-                          Icons.add,
-                          size: 20,
-                          color: FlutterFlowTheme.of(context).primary,
-                        ),
-                        options: FFButtonOptions(
-                          height: 45,
-                          padding: EdgeInsets.zero,
-                          iconPadding: EdgeInsetsDirectional.fromSTEB(0, 0, 8, 0),
-                          color: FlutterFlowTheme.of(context).secondaryBackground,
-                          textStyle: FlutterFlowTheme.of(context).bodySmall.override(
-                                fontFamily: FlutterFlowTheme.of(context).bodySmallFamily,
-                                color: FlutterFlowTheme.of(context).primary,
-                                letterSpacing: 0.0,
-                                fontWeight: FontWeight.w600,
-                              ),
-                          borderSide: BorderSide(
-                            color: FlutterFlowTheme.of(context).alternate,
-                            width: 1,
                           ),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(
-              'dialog_cancel'.tr(),
-              style: TextStyle(
-                color: FlutterFlowTheme.of(context).secondaryText,
-              ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(
+                'dialog_cancel'.tr(),
+                style: TextStyle(
+                  color: FlutterFlowTheme.of(context).secondaryText,
+                ),
+              ),
+            ),
             ElevatedButton(
               onPressed: () async {
                 if (!_formKey.currentState!.validate()) {
                   return;
                 }
-                if (_selectedPaymentMethodId == null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('wallet_select_payment'.tr()),
-                      backgroundColor: Colors.orange,
-                    ),
-                  );
-                  return;
-                }
-
                 final amount = double.parse(_amountController!.text);
 
                 try {
@@ -1057,17 +1113,16 @@ final currentUserRef = currentUserReference;
                     ),
                   );
 
-                  final paymentResponse = await touryStartWalletTopUpMoyasar(
+                  final paymentResponse = await touryStartWalletTopUp(
                     userId: userId,
                     amountSar: amount,
-                    paymentMethodId: _selectedPaymentMethodId!,
                   );
 
                   if (Navigator.canPop(context)) {
                     Navigator.pop(context);
                   }
 
-                  if (!touryMoyasarCreateReady(paymentResponse)) {
+                  if (!TouryNGeniusService.createReady(paymentResponse)) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text('checkout_payment_card_error'.tr()),
@@ -1075,17 +1130,16 @@ final currentUserRef = currentUserReference;
                         duration: const Duration(seconds: 4),
                       ),
                     );
-                    touryClearWalletMoyasarPending();
+                    touryClearWalletTopUpPending();
                     return;
                   }
 
                   Navigator.pop(context);
 
                   final paymentUrl =
-                      MyserCall.url(paymentResponse!.jsonBody);
+                      NGeniusPaymentCall.url(paymentResponse!.jsonBody);
                   if (paymentUrl == null || paymentUrl.isEmpty) {
-                    final credited =
-                        await touryFinalizeWalletTopUpFromMoyasar();
+                    final credited = await touryFinalizeWalletTopUp();
                     if (credited && mounted) {
                       safeSetState(() => _transactionsRevision++);
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -1110,7 +1164,7 @@ final currentUserRef = currentUserReference;
                   if (Navigator.canPop(context)) {
                     Navigator.pop(context);
                   }
-                  touryClearWalletMoyasarPending();
+                  touryClearWalletTopUpPending();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text('wallet_error_generic'.tr(namedArgs: {
@@ -1122,24 +1176,24 @@ final currentUserRef = currentUserReference;
                   );
                 }
               },
-            child: Text('wallet_add_confirm'.tr()),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: FlutterFlowTheme.of(context).primary,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+              child: Text('wallet_add_confirm'.tr()),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: FlutterFlowTheme.of(context).primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
             ),
-          ),
-        ],
-      );
-    },
-  );
-}
+          ],
+        );
+      },
+    );
+  }
 
   Future<void> _showWithdrawDialog(String userId, WalletRecord wallet) async {
     _amountController?.clear();
-    _selectedPaymentMethodId = null;
+    _selectedPaymentMethodId = 'ngenius_hosted';
     final balance = wallet.currentBalance;
     final currency = wallet.currency;
 
@@ -1203,160 +1257,173 @@ final currentUserRef = currentUserReference;
                     },
                   ),
                   const SizedBox(height: 16),
-                  StreamBuilder<List<PaymentMethodsRecord>>(
-                    stream: queryPaymentMethodsRecord(
-                      queryBuilder: (paymentMethodsRecord) =>
-                          paymentMethodsRecord
-                              .where('userRev', isEqualTo: currentUserRef)
-                              .where('acctev', isEqualTo: true),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      Icons.schedule_outlined,
+                      color: FlutterFlowTheme.of(context).primary,
                     ),
-                    builder: (context, snapshot) {
-                      if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const Center(child: CircularProgressIndicator());
-                      }
+                    title: Text('wallet_withdraw_request_note'.tr()),
+                  ),
+                  Visibility(
+                    visible: false,
+                    maintainState: false,
+                    child: StreamBuilder<List<PaymentMethodsRecord>>(
+                      stream: queryPaymentMethodsRecord(
+                        queryBuilder: (paymentMethodsRecord) =>
+                            paymentMethodsRecord
+                                .where('userRev', isEqualTo: currentUserRef)
+                                .where('acctev', isEqualTo: true),
+                      ),
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const Center(
+                              child: CircularProgressIndicator());
+                        }
 
-                      final paymentMethods = snapshot.data ?? [];
+                        final paymentMethods = snapshot.data ?? [];
 
-                      if (paymentMethods.isEmpty) {
-                        return Column(
-                          children: [
-                            Text(
-                              'wallet_no_payment_methods'.tr(),
-                              style: TextStyle(
-                                color:
-                                    FlutterFlowTheme.of(context).secondaryText,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            FFButtonWidget(
-                              onPressed: () {
-                                Navigator.pop(dialogContext);
-                                if (AddPaymentCardWidget.routeName != null) {
-                                  context.pushNamed(
-                                      AddPaymentCardWidget.routeName!);
-                                } else {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) =>
-                                          AddPaymentCardWidget(),
-                                    ),
-                                  );
-                                }
-                              },
-                              text: 'wallet_add_payment_method'.tr(),
-                              icon: Icon(
-                                Icons.add_card,
-                                size: 20,
-                                color: FlutterFlowTheme.of(context).info,
-                              ),
-                              options: FFButtonOptions(
-                                width: double.infinity,
-                                height: 50,
-                                padding: const EdgeInsetsDirectional.fromSTEB(
-                                    16, 0, 16, 0),
-                                iconPadding:
-                                    const EdgeInsetsDirectional.fromSTEB(
-                                        0, 0, 8, 0),
-                                color: FlutterFlowTheme.of(context).primary,
-                                textStyle: FlutterFlowTheme.of(context)
-                                    .titleSmall
-                                    .override(
-                                      fontFamily: FlutterFlowTheme.of(context)
-                                          .titleSmallFamily,
-                                      color: FlutterFlowTheme.of(context).info,
-                                      letterSpacing: 0.0,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                elevation: 0.0,
-                                borderSide: const BorderSide(
-                                  color: Colors.transparent,
+                        if (paymentMethods.isEmpty) {
+                          return Column(
+                            children: [
+                              Text(
+                                'wallet_no_payment_methods'.tr(),
+                                style: TextStyle(
+                                  color: FlutterFlowTheme.of(context)
+                                      .secondaryText,
                                 ),
-                                borderRadius: BorderRadius.circular(12),
                               ),
-                            ),
-                          ],
-                        );
-                      }
-
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'wallet_choose_payout'.tr(),
-                            style: FlutterFlowTheme.of(context).bodyMedium,
-                          ),
-                          const SizedBox(height: 8),
-                          ListView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: paymentMethods.length,
-                            itemBuilder: (context, index) {
-                              final method = paymentMethods[index];
-                              final last4 = method.numpercard.length > 4
-                                  ? method.numpercard.substring(
-                                      method.numpercard.length - 4)
-                                  : method.numpercard;
-
-                              return Container(
-                                margin: const EdgeInsets.only(bottom: 8),
-                                decoration: BoxDecoration(
-                                  border: Border.all(
-                                    color: _selectedPaymentMethodId ==
-                                            method.reference.id
-                                        ? FlutterFlowTheme.of(context).primary
-                                        : FlutterFlowTheme.of(context).alternate,
-                                    width: 2,
+                              const SizedBox(height: 16),
+                              FFButtonWidget(
+                                onPressed: () {
+                                  Navigator.pop(dialogContext);
+                                  if (AddPaymentCardWidget.routeName != null) {
+                                    context.pushNamed(
+                                        AddPaymentCardWidget.routeName!);
+                                  } else {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            AddPaymentCardWidget(),
+                                      ),
+                                    );
+                                  }
+                                },
+                                text: 'wallet_add_payment_method'.tr(),
+                                icon: Icon(
+                                  Icons.add_card,
+                                  size: 20,
+                                  color: FlutterFlowTheme.of(context).info,
+                                ),
+                                options: FFButtonOptions(
+                                  width: double.infinity,
+                                  height: 50,
+                                  padding: const EdgeInsetsDirectional.fromSTEB(
+                                      16, 0, 16, 0),
+                                  iconPadding:
+                                      const EdgeInsetsDirectional.fromSTEB(
+                                          0, 0, 8, 0),
+                                  color: FlutterFlowTheme.of(context).primary,
+                                  textStyle: FlutterFlowTheme.of(context)
+                                      .titleSmall
+                                      .override(
+                                        fontFamily: FlutterFlowTheme.of(context)
+                                            .titleSmallFamily,
+                                        color:
+                                            FlutterFlowTheme.of(context).info,
+                                        letterSpacing: 0.0,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                  elevation: 0.0,
+                                  borderSide: const BorderSide(
+                                    color: Colors.transparent,
                                   ),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                child: RadioListTile<String>(
-                                  title: Text(
-                                    'wallet_card_ending'.tr(namedArgs: {
-                                      'last4': last4,
-                                    }),
-                                    style: FlutterFlowTheme.of(context)
-                                        .bodyMedium
-                                        .override(
-                                          fontFamily: FlutterFlowTheme.of(
-                                                  context)
-                                              .bodyMediumFamily,
-                                          fontWeight: FontWeight.w600,
-                                          letterSpacing: 0.0,
-                                        ),
+                              ),
+                            ],
+                          );
+                        }
+
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'wallet_choose_payout'.tr(),
+                              style: FlutterFlowTheme.of(context).bodyMedium,
+                            ),
+                            const SizedBox(height: 8),
+                            ListView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: paymentMethods.length,
+                              itemBuilder: (context, index) {
+                                final method = paymentMethods[index];
+                                final last4 = method.displayLast4;
+
+                                return Container(
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  decoration: BoxDecoration(
+                                    border: Border.all(
+                                      color: _selectedPaymentMethodId ==
+                                              method.reference.id
+                                          ? FlutterFlowTheme.of(context).primary
+                                          : FlutterFlowTheme.of(context)
+                                              .alternate,
+                                      width: 2,
+                                    ),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
-                                  subtitle: Text(
-                                    method.naim,
-                                    style: FlutterFlowTheme.of(context)
-                                        .bodySmall
-                                        .override(
-                                          fontFamily: FlutterFlowTheme.of(
-                                                  context)
-                                              .bodySmallFamily,
-                                          color: FlutterFlowTheme.of(context)
-                                              .secondaryText,
-                                          letterSpacing: 0.0,
-                                        ),
+                                  child: RadioListTile<String>(
+                                    title: Text(
+                                      'wallet_card_ending'.tr(namedArgs: {
+                                        'last4': last4,
+                                      }),
+                                      style: FlutterFlowTheme.of(context)
+                                          .bodyMedium
+                                          .override(
+                                            fontFamily:
+                                                FlutterFlowTheme.of(context)
+                                                    .bodyMediumFamily,
+                                            fontWeight: FontWeight.w600,
+                                            letterSpacing: 0.0,
+                                          ),
+                                    ),
+                                    subtitle: Text(
+                                      method.naim,
+                                      style: FlutterFlowTheme.of(context)
+                                          .bodySmall
+                                          .override(
+                                            fontFamily:
+                                                FlutterFlowTheme.of(context)
+                                                    .bodySmallFamily,
+                                            color: FlutterFlowTheme.of(context)
+                                                .secondaryText,
+                                            letterSpacing: 0.0,
+                                          ),
+                                    ),
+                                    value: method.reference.id,
+                                    groupValue: _selectedPaymentMethodId,
+                                    onChanged: (value) {
+                                      setState(() {
+                                        _selectedPaymentMethodId = value;
+                                      });
+                                    },
+                                    activeColor:
+                                        FlutterFlowTheme.of(context).primary,
+                                    tileColor: Colors.transparent,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                        horizontal: 8),
                                   ),
-                                  value: method.reference.id,
-                                  groupValue: _selectedPaymentMethodId,
-                                  onChanged: (value) {
-                                    setState(() {
-                                      _selectedPaymentMethodId = value;
-                                    });
-                                  },
-                                  activeColor:
-                                      FlutterFlowTheme.of(context).primary,
-                                  tileColor: Colors.transparent,
-                                  contentPadding:
-                                      const EdgeInsets.symmetric(horizontal: 8),
-                                ),
-                              );
-                            },
-                          ),
-                        ],
-                      );
-                    },
+                                );
+                              },
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ],
               ),
@@ -1377,16 +1444,6 @@ final currentUserRef = currentUserReference;
                 if (!_formKey.currentState!.validate()) {
                   return;
                 }
-                if (_selectedPaymentMethodId == null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('wallet_select_payment'.tr()),
-                      backgroundColor: Colors.orange,
-                    ),
-                  );
-                  return;
-                }
-
                 final amount = double.parse(_amountController!.text);
 
                 try {
@@ -1400,11 +1457,12 @@ final currentUserRef = currentUserReference;
                     ),
                   );
 
-                  await touryWithdrawWalletViaMoyasar(
-                    userId: userId,
+                  final requested = await touryRequestWalletWithdrawal(
                     amountSar: amount,
-                    paymentMethodId: _selectedPaymentMethodId!,
                   );
+                  if (!requested) {
+                    throw Exception('wallet_withdraw_request_failed'.tr());
+                  }
 
                   if (Navigator.canPop(context)) {
                     Navigator.pop(context);
@@ -1417,7 +1475,8 @@ final currentUserRef = currentUserReference;
 
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('wallet_withdraw_success'.tr(namedArgs: {
+                      content:
+                          Text('wallet_withdraw_request_success'.tr(namedArgs: {
                         'amount': amount.toStringAsFixed(2),
                         'currency': currency,
                       })),

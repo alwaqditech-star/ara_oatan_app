@@ -1,4 +1,5 @@
 import '/backend/backend.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '/components/listvill_widget.dart';
 import '/flutter_flow/flutter_flow_google_map.dart';
 import '/flutter_flow/flutter_flow_icon_button.dart';
@@ -495,14 +496,16 @@ class _EdetAdress2WidgetState extends State<EdetAdress2Widget> {
                                     builder: (alertDialogContext) {
                                       return WebViewAware(
                                         child: AlertDialog(
-                                          title: const Text('خطا'),
-                                          content: const Text(
-                                              'يرجى إكمال جميع البيانات بشكل صحيح'),
+                                          title:
+                                              Text('ui_text_b6f51cadc4'.tr()),
+                                          content:
+                                              Text('ui_text_1d36255e4a'.tr()),
                                           actions: [
                                             TextButton(
                                               onPressed: () => Navigator.pop(
                                                   alertDialogContext),
-                                              child: const Text('Ok'),
+                                              child: Text(
+                                                  'ui_text_b0a98216a3'.tr()),
                                             ),
                                           ],
                                         ),

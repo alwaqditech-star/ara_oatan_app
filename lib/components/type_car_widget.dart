@@ -1,4 +1,5 @@
 import '/backend/backend.dart';
+import '/core/toury_car_i18n.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import 'package:flutter/material.dart';
@@ -42,13 +43,8 @@ class _TypeCarWidgetState extends State<TypeCarWidget> {
     return Column(
       mainAxisSize: MainAxisSize.max,
       children: [
-        StreamBuilder<List<VillagesRecord>>(
-          stream: queryVillagesRecord(
-            queryBuilder: (villagesRecord) => villagesRecord.where(
-              'acctev',
-              isEqualTo: true,
-            ),
-          ),
+        StreamBuilder<List<TypeCarRecord>>(
+          stream: queryTypeCarRecord(),
           builder: (context, snapshot) {
             // Customize what your widget looks like when it's loading.
             if (!snapshot.hasData) {
@@ -63,21 +59,22 @@ class _TypeCarWidgetState extends State<TypeCarWidget> {
                 ),
               );
             }
-            List<VillagesRecord> listViewVillagesRecordList = snapshot.data!;
+            final cars = snapshot.data!
+                .where((car) => car.isAvailableForListing)
+                .toList();
 
             return ListView.builder(
               padding: EdgeInsets.zero,
               shrinkWrap: true,
               scrollDirection: Axis.vertical,
-              itemCount: listViewVillagesRecordList.length,
+              itemCount: cars.length,
               itemBuilder: (context, listViewIndex) {
-                final listViewVillagesRecord =
-                    listViewVillagesRecordList[listViewIndex];
+                final listViewTypeCarRecord = cars[listViewIndex];
                 return Material(
                   color: Colors.transparent,
                   child: ListTile(
                     title: Text(
-                      listViewVillagesRecord.naim,
+                      touryTypeCarName(context, listViewTypeCarRecord),
                       style: FlutterFlowTheme.of(context).titleLarge.override(
                             fontFamily:
                                 FlutterFlowTheme.of(context).titleLargeFamily,
